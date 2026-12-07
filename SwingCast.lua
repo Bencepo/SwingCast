@@ -370,13 +370,23 @@ end
 -- events away or park it somewhere; then the strip uses its own position.
 local castBarOk = false
 local function castBarUsable()
-	if not castBar or castBar:GetLeft() == nil then return false end
+	if not castBar then return false end
+	local left, top = castBar:GetLeft(), castBar:GetTop()
+	if left == nil or top == nil then return false end
+	-- a cast bar the game has not placed yet (or another addon parked) sits in the
+	-- top-left corner or off the screen: the strip must not follow it there
+	local screenTop, screenRight = UIParent:GetTop(), UIParent:GetRight()
+	if screenTop and screenRight then
+		if left < 0 or left > screenRight or top <= 0 or top > screenTop + 1 then return false end
+		if left < 2 and top > screenTop - 2 then return false end
+	end
 	if castBar.IsEventRegistered and not castBar:IsEventRegistered("UNIT_SPELLCAST_START") then return false end
 	return true
 end
 
 local function layoutStrips()
 	if #strips == 0 then return end
+	if db.attach then castBarOk = castBarUsable() end
 	local onCastBar = db.attach and castBarOk
 	local showAll = testUntil ~= nil or unlocked ~= nil
 	local activeCount = 0

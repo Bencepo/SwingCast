@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.5
+
+- Fix: "Default position" (and `/swc reset`) could put the swing strip in the top-left corner of the screen. The strip now only attaches to the cast bar while the cast bar actually has a place on the screen; otherwise it uses its own default spot below the screen centre.
+
 ## 1.1.4
 
 - Fix: the swing strip did not show in combat. It no longer depends on Forever's built-in swing timer: it now runs on the game's own swing event, so the "Swing Timer" game option is no longer needed.

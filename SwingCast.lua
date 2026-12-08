@@ -371,6 +371,10 @@ end
 local castBarOk = false
 local function castBarUsable()
 	if not castBar or castBar:GetLeft() == nil then return false end
+	-- a cast bar without a real place (not laid out yet, or parked by another addon) reports
+	-- the top left corner of the screen: the strip would end up there
+	local left, top, screenTop = castBar:GetLeft(), castBar:GetTop(), UIParent:GetTop()
+	if top == nil or (left <= 1 and screenTop and top >= screenTop - 1) then return false end
 	if castBar.IsEventRegistered and not castBar:IsEventRegistered("UNIT_SPELLCAST_START") then return false end
 	return true
 end
@@ -519,6 +523,7 @@ local function resetPosition()
 	db.pos = nil
 	db.attach = true
 	db.width = DEFAULTS.width
+	castBarOk = castBarUsable() -- not checked while the strip was detached
 	layoutStrips()
 	refreshOptions()
 end
@@ -1151,6 +1156,7 @@ SlashCmdList.SWINGCAST = function(msg)
 			win:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
 		end
 		db.colors = CopyTable(DEFAULT_COLORS)
+		castBarOk = castBarUsable()
 		applyLook()
 		applyIcon()
 		layoutStrips()

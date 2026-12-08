@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix: "Default position" and "Reset all" could put the swing strip in the top left corner of the screen. When the cast bar has no real place on the screen (not laid out yet or parked by another addon), the strip now takes its own position in the middle of the screen instead.
+
 ## 1.1.4
 
 - Fix: the swing strip did not show in combat. It no longer depends on Forever's built-in swing timer: it now runs on the game's own swing event, so the "Swing Timer" game option is no longer needed.

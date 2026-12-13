@@ -277,7 +277,9 @@ local function setupCastBar()
 end
 
 ---------------------------------------------------------------- swing strips
-local strips = {}   -- { native = frame, bar = our StatusBar, isMainHand = bool }
+-- { name, bar, text, spark, isMainHand, visible, native = built-in frame or nil,
+--   swingStart, swingDur, swingEnd, swingSpeed }
+local strips = {}
 
 -- Current swing speed of a hand (1 main, 2 off, 3 ranged). The game already counts
 -- in Cat Form, Bear Form, haste buffs and slows; nil when that hand has no weapon.
@@ -368,7 +370,6 @@ end
 -- The cast bar can only carry the strip while it has a place on the screen and is the
 -- one that shows casts. Another cast bar or unit frame addon may hide it, take its
 -- events away or park it somewhere; then the strip uses its own position.
-local castBarOk = false
 local function castBarUsable()
 	if not castBar then return false end
 	local left, top = castBar:GetLeft(), castBar:GetTop()
@@ -386,8 +387,7 @@ end
 
 local function layoutStrips()
 	if #strips == 0 then return end
-	if db.attach then castBarOk = castBarUsable() end
-	local onCastBar = db.attach and castBarOk
+	local onCastBar = db.attach and castBarUsable()
 	local showAll = testUntil ~= nil or unlocked ~= nil
 	local activeCount = 0
 	if not showAll then
@@ -430,7 +430,6 @@ end
 local function endPreviewState()
 	for i = 1, #strips do
 		strips[i].previewInit = false
-		strips[i].previewTenths = nil
 	end
 	tint = queuedColor()
 	applyBarColors()
@@ -455,7 +454,7 @@ local refreshOptions = function() end -- set by the options window
 local function detach()
 	if not db.attach then return end
 	local b = strips[1] and strips[1].bar
-	if castBarOk and b and b:GetLeft() then
+	if castBarUsable() and b and b:GetLeft() then
 		db.width = clampInt(b:GetWidth() + 0.5, WIDTH_MIN, WIDTH_MAX)
 		db.pos = { "TOPLEFT", "BOTTOMLEFT", b:GetLeft(), b:GetTop() }
 	end
@@ -540,10 +539,7 @@ local hinted = false
 local function checkCastBar()
 	if not (db and db.attach) then return end
 	local ok = castBarUsable()
-	if ok ~= castBarOk then
-		castBarOk = ok
-		layoutStrips()
-	end
+	layoutStrips()
 	if not ok and not hinted and #strips > 0 and loginTime and GetTime() - loginTime > 5 then
 		hinted = true
 		P("the standard cast bar is hidden or replaced by another addon, so the swing strip uses its own position. /swc unlock or Edit Mode to move it.")
@@ -581,12 +577,21 @@ local function nativeAlpha()
 end
 -- Hides only the built-in bar's contents. The frame's own alpha stays untouched:
 -- the game reads it for its fading and hides the bar for good when it finds 0.
+local function alphaAll(a, ...)
+	for i = 1, select("#", ...) do (select(i, ...)):SetAlpha(a) end
+end
 local function setNativeLook(native, a)
 	if not native then return end
 	settingAlpha = true
-	if native:GetAlpha() == 0 then native:SetAlpha(1) end -- undo the old way of hiding
-	for _, r in ipairs({ native:GetRegions() }) do r:SetAlpha(a) end
-	for _, c in ipairs({ native:GetChildren() }) do c:SetAlpha(a) end
+	alphaAll(a, native:GetRegions())
+	alphaAll(a, native:GetChildren())
+	settingAlpha = false
+end
+-- the game may set the alpha of the bar's parts itself (flash, fade): keep them hidden
+local function keepHidden(self, a)
+	if settingAlpha or a == 0 or nativeAlpha() ~= 0 then return end
+	settingAlpha = true
+	self:SetAlpha(0)
 	settingAlpha = false
 end
 local function applyNativeLook()
@@ -603,6 +608,23 @@ local function setStripVisible(s, show)
 	return true
 end
 
+-- Seconds label: only touched when the shown tenth changes (secs nil clears it).
+local function setSeconds(s, secs)
+	if not (secs and db.swingText) then
+		if s.hadText then
+			s.text:SetText("")
+			s.hadText = false
+			s.tenths = nil
+		end
+		return
+	end
+	local tenths = floor(secs * 10 + 0.5)
+	if tenths == s.tenths then return end
+	s.tenths = tenths
+	s.text:SetText(format("%.1f", tenths / 10))
+	s.hadText = true
+end
+
 -- The strip draws its own swing times from PLAYER_SWING (no secret values involved).
 local function stripUpdate(s, now)
 	if testUntil then
@@ -610,60 +632,32 @@ local function stripUpdate(s, now)
 		if not s.previewInit then
 			s.bar:SetMinMaxValues(0, 1)
 			s.previewInit = true
-			s.liveInit = false
-			s.liveTenths = nil
-			s.liveMode = nil
+			s.liveDur = nil
 		end
 		s.bar:SetValue(f)
-		if db.swingText then
-			local tenths = math.floor((2 - f * 2) * 10 + 0.5)
-			if tenths ~= s.previewTenths then
-				s.previewTenths = tenths
-				s.text:SetText(string.format("%.1f", tenths / 10))
-				s.hadText = true
-			end
-		elseif s.hadText then
-			s.text:SetText("")
-			s.hadText = false
-			s.previewTenths = nil
-		end
+		setSeconds(s, 2 - f * 2)
 		return setStripVisible(s, true)
 	end
-	s.liveMode = "run"
 	local dur = s.swingDur
-	local left = s.swingEnd - now
-	if left < 0 then left = 0 end
-	if not s.liveInit or s.liveDur ~= dur then
+	local left = max(s.swingEnd - now, 0)
+	if s.liveDur ~= dur then
 		s.bar:SetMinMaxValues(0, dur)
-		s.liveDur, s.liveInit = dur, true
+		s.liveDur = dur
 	end
 	s.bar:SetValue(dur - left)
-	if db.swingText then
-		local tenths = floor(left * 10 + 0.5)
-		if tenths ~= s.liveTenths then
-			s.liveTenths = tenths
-			s.text:SetText(format("%.1f", tenths / 10))
-			s.hadText = true
-		end
-	elseif s.hadText then
-		s.text:SetText("")
-		s.hadText = false
-		s.liveTenths = nil
-	end
+	setSeconds(s, left)
 	return setStripVisible(s, true)
 end
 
--- If the strip ever fails, the built-in bars come back, so a swing timer is never lost.
--- "run": a swing is on its way; nil: hidden. A strip only shows while its swing runs.
-local function stripMode(s, now)
-	if s.swingEnd and now < s.swingEnd + SWING_GRACE then return "run" end
-	return nil
+-- A strip only shows while its swing runs (plus the grace time).
+local function swingRunning(s, now)
+	return s.swingEnd ~= nil and now < s.swingEnd + SWING_GRACE
 end
 
+-- If the strip ever fails, the built-in bars (if on) come back, so a swing timer is never lost.
 local function safeUpdate(s, now)
 	if failed then return false end
-	s.mode = stripMode(s, now)
-	if not testUntil and not (db.swing and s.mode) then
+	if not testUntil and not (db.swing and swingRunning(s, now)) then
 		return setStripVisible(s, false)
 	end
 	local ok, changed = pcall(stripUpdate, s, now)
@@ -687,8 +681,7 @@ driver:Hide()
 local function anySwingRunning()
 	local now = GetTime()
 	for i = 1, #strips do
-		local e = strips[i].swingEnd
-		if e and now < e + SWING_GRACE then return true end
+		if swingRunning(strips[i], now) then return true end
 	end
 	return false
 end
@@ -771,16 +764,8 @@ local function hookNative(s)
 	native:HookScript("OnShow", function(self)
 		setNativeLook(self, nativeAlpha())
 	end)
-	-- the game may set the alpha of the bar's parts itself (flash, fade): keep them hidden
 	for _, c in ipairs({ native:GetChildren() }) do
-		hooksecurefunc(c, "SetAlpha", function(self, a)
-			if settingAlpha then return end
-			if nativeAlpha() == 0 and a ~= 0 then
-				settingAlpha = true
-				self:SetAlpha(0)
-				settingAlpha = false
-			end
-		end)
+		hooksecurefunc(c, "SetAlpha", keepHidden)
 	end
 	setNativeLook(native, nativeAlpha())
 end
@@ -804,19 +789,8 @@ local function hookNatives()
 end
 
 -- PLAYER_SWING: (duration, swing type). The duration falls back to the weapon speed.
-local HAND_INDEX
+local HAND_INDEX = {}
 local function onSwing(dur, kind)
-	if not HAND_INDEX then
-		HAND_INDEX = {}
-		local e = Enum and Enum.PlayerSwingType
-		if e then
-			if e.MainHand then HAND_INDEX[e.MainHand] = 1 end
-			if e.OffHand then HAND_INDEX[e.OffHand] = 2 end
-			if e.Ranged then HAND_INDEX[e.Ranged] = 3 end
-		else
-			HAND_INDEX[0], HAND_INDEX[1], HAND_INDEX[2] = 1, 2, 3
-		end
-	end
 	if issecret(kind) or issecret(dur) then return end
 	local i = HAND_INDEX[kind]
 	local s = i and strips[i]
@@ -826,7 +800,6 @@ local function onSwing(dur, kind)
 	if not dur then return end
 	local now = GetTime()
 	s.swingStart, s.swingDur, s.swingEnd, s.swingSpeed = now, dur, now + dur, speed
-	s.liveInit = false
 	syncDriver()
 end
 
@@ -856,7 +829,14 @@ local function setupSwing()
 		strips[#strips + 1] = makeStrip(name, name == "SwingTimerMainHandFrame")
 	end
 	hookNatives()
-	for i, s in ipairs(strips) do s.index = i end
+	local e = Enum and Enum.PlayerSwingType
+	if e then
+		if e.MainHand then HAND_INDEX[e.MainHand] = 1 end
+		if e.OffHand then HAND_INDEX[e.OffHand] = 2 end
+		if e.Ranged then HAND_INDEX[e.Ranged] = 3 end
+	else
+		HAND_INDEX[0], HAND_INDEX[1], HAND_INDEX[2] = 1, 2, 3
+	end
 	swingEvents = CreateFrame("Frame")
 	swingEvents:RegisterEvent("PLAYER_SWING")
 	swingEvents:RegisterUnitEvent("UNIT_ATTACK_SPEED", "player")
@@ -866,8 +846,10 @@ local function setupSwing()
 		if event == "PLAYER_SWING" then
 			onSwing(a1, a2)
 		elseif event == "PLAYER_EQUIPMENT_CHANGED" then
-			offHandWeapon = nil
-			if not hasOffHandWeapon() and strips[2] then strips[2].swingEnd = nil end
+			if a1 == 17 then
+				offHandWeapon = nil
+				if not hasOffHandWeapon() and strips[2] then strips[2].swingEnd = nil end
+			end
 			onSpeedChange()
 		else
 			onSpeedChange()
@@ -881,7 +863,6 @@ local function setupSwing()
 		end)
 	end
 	tint = queuedColor()
-	castBarOk = castBarUsable()
 	layoutStrips()
 	applyNativeLook()
 	applyLook()

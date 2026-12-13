@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.6
+
+- Code cleanup, no change in behaviour.
+
 ## 1.1.5
 
 - Fix: "Default position" (and `/swc reset`) could put the swing strip in the top-left corner of the screen. The strip now only attaches to the cast bar while the cast bar actually has a place on the screen; otherwise it uses its own default spot below the screen centre.

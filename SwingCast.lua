@@ -943,8 +943,6 @@ local win
 local BUG_URL = "https://github.com/Bencepo/SwingCast/issues/new/choose"
 local ACCENT = { 1.00, 0.55, 0.10, 1 }
 
-local function ceilDiv(a, b) return math.ceil(a / b) end
-
 local function buildWindow()
 	local UI = LibStub("BencepoUI-1.0")
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")
@@ -1002,7 +1000,8 @@ local function buildWindow()
 	sec:Dropdown(R, -46, "Font", 210, fontItems, function() return db.font end,
 		function(v) db.font = v; applyLook() end, "Font of the cast time and the swing seconds.")
 
-	sec = w:Section("colours", "Colours", 8 + ceilDiv(#COLOR_LABELS, 2) * 24 + 32)
+	local swatchRows = math.ceil(#COLOR_LABELS / 2) * 24
+	sec = w:Section("colours", "Colours", 8 + swatchRows + 32)
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
 		local sw = sec:Button(c[2], 36, function() pickColor(key) end, c[3] .. " Click to choose.")
@@ -1018,14 +1017,15 @@ local function buildWindow()
 		t:SetText(c[2])
 	end
 	sec:Button("Default colours", 140, resetColors, "Set all colours back to the defaults.")
-		:SetPoint("TOPLEFT", L, -8 - ceilDiv(#COLOR_LABELS, 2) * 24)
+		:SetPoint("TOPLEFT", L, -8 - swatchRows)
 
 	sec = w:Section("general", "General", 32)
 	check(sec, L, -8, "showMinimap", "Minimap button", "Show the SwingCast button at the minimap.")
 
 	sec = w:Section("style", "Appearance", 56)
-	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(), function() return db.style or "logo" end, function(v)
-		if v == (db.style or "logo") then return end
+	local function style() return db.style or "logo" end
+	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(), style, function(v)
+		if v == style() then return end
 		db.style = v
 		UI:AskReload()
 	end, "Colours of SwingCast's window. Applies after reloading the interface.")

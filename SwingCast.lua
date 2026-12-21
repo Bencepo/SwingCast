@@ -943,80 +943,93 @@ local win
 local BUG_URL = "https://github.com/Bencepo/SwingCast/issues/new/choose"
 local ACCENT = { 1.00, 0.55, 0.10, 1 }
 
+local function ceilDiv(a, b) return math.ceil(a / b) end
+
 local function buildWindow()
 	local UI = LibStub("BencepoUI-1.0")
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")
+	-- colours of the logo family with SwingCast's orange; the player's style (Appearance) on top
+	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style)
 	win = UI:CreateWindow({
 		name = "SwingCastOptionsFrame", title = ADDON,
 		subtitle = (version and not version:find("@")) and version or nil,
-		width = 500, height = 470, accent = ACCENT, db = db, posKey = "optPos", bugUrl = BUG_URL,
+		width = 500, height = 400, theme = THEME, accent = ACCENT, db = db, posKey = "optPos", bugUrl = BUG_URL,
 		onShow = function() optionsShown = true; updatePreview() end,
 		onHide = function() optionsShown = false; updatePreview() end,
 	})
 	local w = win
-	local function check(x, y, key, label, tip)
-		w:Check(x, y, label, tip, function() return db[key] end, function(v) setToggle(key, v and true or false) end)
+	local L, R = 16, 262
+	local function check(sec, x, y, key, label, tip)
+		sec:Check(x, y, label, tip, function() return db[key] end, function(v) setToggle(key, v and true or false) end)
 	end
-	local function slider(x, y, key, label, minV, maxV, step, onChange, tip)
-		w:Slider(x, y, label, minV, maxV, step, function() return db[key] end,
+	local function slider(sec, x, y, key, label, minV, maxV, step, onChange, tip)
+		sec:Slider(x, y, label, minV, maxV, step, function() return db[key] end,
 			function(v) db[key] = v; onChange() end, tip, 170)
 	end
 
-	-- left column: switches
-	local L = 16
-	w:Header(L, -48, "Cast bar")
-	check(L, -72, "icon", "Spell icon", "Show the spell icon on the cast bar.")
-	check(L, -96, "iconInside", "Icon inside the bar", "Icon at the left end inside the cast bar. Off: left of the bar; Edit Mode's box then includes the icon's room.")
-	check(L, -120, "time", "Cast time", "Show the remaining cast time on the cast bar.")
-	check(L, -144, "latency", "Latency zone", "Zone at the end of the cast bar: once the bar reaches it, the next spell can be pressed.")
-	w:Header(L, -178, "Swing strip")
-	check(L, -202, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
-	check(L, -226, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
-	check(L, -250, "hideNative", "Hide built-in swing bars", "Hide the look of Forever's own swing timer bars while the strip is on.")
-	check(L, -274, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
-	w:Header(L, -308, "General")
-	check(L, -332, "showMinimap", "Minimap button", "Show the SwingCast button at the minimap.")
+	-- always visible: position of the strip
+	local top = w:Banner(58)
+	local move = top:Button("Move strip", 110, function()
+		if unlocked then lock() else unlock("manual") end
+	end, "Takes the strip off the cast bar so you can drag it anywhere. Click again or right-click the strip to lock. The game's Edit Mode moves it too.")
+	move:SetPoint("TOPLEFT", 10, -8)
+	w:OnRefresh(function() move:SetText(unlocked == "manual" and "Lock strip" or "Move strip") end)
+	top:Button("Default position", 130, resetPosition, "Put the strip back under the cast bar."):SetPoint("LEFT", move, "RIGHT", 8, 0)
+	top:Button("Reset all", 100, function() SlashCmdList.SWINGCAST("reset") end, "All settings back to the defaults.")
+		:SetPoint("LEFT", move, "RIGHT", 146, 0)
+	top:Text(10, -36, "While this window is open the swing strip shows a preview. Open it with /swc menu.", 450)
 
-	-- right column: sizes, font, colours
-	local R = 262
-	w:Header(R, -48, "Size and font")
-	slider(R, -72, "height", "Strip height", 2, 20, 1, layoutStrips, "Height of the swing strip in pixels.")
-	slider(R, -108, "width", "Strip width (own position)", WIDTH_MIN, WIDTH_MAX, 5, layoutStrips,
+	-- collapsible sections, all closed at first
+	local sec = w:Section("castbar", "Cast bar", 56)
+	check(sec, L, -8, "icon", "Spell icon", "Show the spell icon on the cast bar.")
+	check(sec, L, -32, "iconInside", "Icon inside the bar", "Icon at the left end inside the cast bar. Off: left of the bar; Edit Mode's box then includes the icon's room.")
+	check(sec, R, -8, "time", "Cast time", "Show the remaining cast time on the cast bar.")
+	check(sec, R, -32, "latency", "Latency zone", "Zone at the end of the cast bar: once the bar reaches it, the next spell can be pressed.")
+
+	sec = w:Section("swing", "Swing strip", 56)
+	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
+	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
+	check(sec, R, -8, "hideNative", "Hide built-in swing bars", "Hide the look of Forever's own swing timer bars while the strip is on.")
+	check(sec, R, -32, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
+
+	sec = w:Section("size", "Size and font", 96)
+	slider(sec, L, -8, "height", "Strip height", 2, 20, 1, layoutStrips, "Height of the swing strip in pixels.")
+	slider(sec, R, -8, "width", "Strip width (own position)", WIDTH_MIN, WIDTH_MAX, 5, layoutStrips,
 		"Width of the strip at its own position. Under the cast bar it takes the cast bar's width.")
-	slider(R, -144, "fontSize", "Font size", 7, 20, 1, applyLook, "Size of the cast time. The swing seconds are 2 smaller.")
+	slider(sec, L, -48, "fontSize", "Font size", 7, 20, 1, applyLook, "Size of the cast time. The swing seconds are 2 smaller.")
 	local fontItems = {}
 	for _, f in ipairs(FONTS) do fontItems[#fontItems + 1] = { f.key, f.label } end
-	w:Dropdown(R, -180, "Font", 210, fontItems, function() return db.font end,
+	sec:Dropdown(R, -46, "Font", 210, fontItems, function() return db.font end,
 		function(v) db.font = v; applyLook() end, "Font of the cast time and the swing seconds.")
 
-	w:Header(R, -232, "Colours")
+	sec = w:Section("colours", "Colours", 8 + ceilDiv(#COLOR_LABELS, 2) * 24 + 32)
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
-		local sw = w:Button(c[2], 36, function() pickColor(key) end, c[3] .. " Click to choose.")
+		local sw = sec:Button(c[2], 36, function() pickColor(key) end, c[3] .. " Click to choose.")
 		sw:SetText("")
 		sw:SetHeight(18)
-		sw:SetPoint("TOPLEFT", R, -254 - (i - 1) * 24)
+		sw:SetPoint("TOPLEFT", (i % 2 == 1) and L or R, -8 - floor((i - 1) / 2) * 24)
 		local fill = sw:CreateTexture(nil, "ARTWORK")
 		fill:SetPoint("TOPLEFT", 3, -3)
 		fill:SetPoint("BOTTOMRIGHT", -3, 3)
 		w:OnRefresh(function() fill:SetColorTexture(color(key)) end)
-		local t = w:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		local t = sec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 		t:SetPoint("LEFT", sw, "RIGHT", 8, 0)
 		t:SetText(c[2])
 	end
-	w:Button("Default colours", 140, resetColors, "Set all colours back to the defaults."):SetPoint("TOPLEFT", R, -354)
+	sec:Button("Default colours", 140, resetColors, "Set all colours back to the defaults.")
+		:SetPoint("TOPLEFT", L, -8 - ceilDiv(#COLOR_LABELS, 2) * 24)
 
-	-- bottom row: position
-	w:Header(L, -372, "Position")
-	local move = w:Button("Move strip", 110, function()
-		if unlocked then lock() else unlock("manual") end
-	end, "Takes the strip off the cast bar so you can drag it anywhere. Click again or right-click the strip to lock. The game's Edit Mode moves it too.")
-	move:SetPoint("TOPLEFT", L, -394)
-	w:OnRefresh(function() move:SetText(unlocked == "manual" and "Lock strip" or "Move strip") end)
-	w:Button("Default position", 130, resetPosition, "Put the strip back under the cast bar."):SetPoint("LEFT", move, "RIGHT", 8, 0)
-	w:Button("Reset all", 100, function() SlashCmdList.SWINGCAST("reset") end, "All settings back to the defaults.")
-		:SetPoint("LEFT", move, "RIGHT", 146, 0)
-	w:Text(L, -426, "While this window is open the swing strip shows a preview.", 350)
+	sec = w:Section("general", "General", 32)
+	check(sec, L, -8, "showMinimap", "Minimap button", "Show the SwingCast button at the minimap.")
+
+	sec = w:Section("style", "Appearance", 56)
+	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(), function() return db.style or "logo" end, function(v)
+		if v == (db.style or "logo") then return end
+		db.style = v
+		UI:AskReload()
+	end, "Colours of SwingCast's window. Applies after reloading the interface.")
+	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 220)
 
 	refreshOptions = function() if win then win:Refresh() end end
 end
@@ -1097,7 +1110,7 @@ SlashCmdList.SWINGCAST = function(msg)
 	if key then
 		setToggle(key, not db[key])
 		P(TOGGLES[key] .. ": " .. (db[key] and "on" or "off"))
-	elseif cmd == nil or cmd == "" or cmd == "options" or cmd == "config" then
+	elseif cmd == nil or cmd == "" or cmd == "options" or cmd == "config" or cmd == "menu" or cmd == "settings" then
 		openOptions()
 	elseif cmd == "unlock" or cmd == "move" then
 		unlock("manual")

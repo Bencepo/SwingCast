@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The options window is grouped in sections that open and close with a click on their heading, all closed at first; Move strip, Default position and Reset all stay on top. The window is only as tall as the open sections and remembers which ones you opened.
+- Colours of the Bencepo logo family (warm black, SwingCast orange). Options > Appearance > Style: Logo, Slate (the old blue grey) or Graphite; applies after a reload.
+- /swc menu (or /swc settings) opens the window.
+
 ## 1.1.6
 
 - Code cleanup, no change in behaviour.

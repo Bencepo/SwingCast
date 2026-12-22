@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /sc opens the addon (next to the long one).
 - Colours: the colour buttons stay inside their section.

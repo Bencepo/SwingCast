@@ -1174,6 +1174,7 @@ for _, k in ipairs(ORDER) do KEY[k:lower()] = k end
 
 SLASH_SWINGCAST1 = "/swc"
 SLASH_SWINGCAST2 = "/swingcast"
+SLASH_SWINGCAST3 = "/sc"
 SlashCmdList.SWINGCAST = function(msg)
 	if not db then return end
 	local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")

@@ -1018,7 +1018,7 @@ local function buildWindow()
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")
 	-- colours of the logo family with SwingCast's orange; the player's style (Appearance) on top
 	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style, UI:Look(db))
-	win = UI:CreateWindow({
+	win = UI:CreateWindow({ solid = true,
 		name = "SwingCastOptionsFrame", title = ADDON, addon = ADDON,
 		subtitle = (version and not version:find("@")) and version or nil,
 		width = 500, height = 400, theme = THEME, accent = ACCENT, db = db, posKey = "optPos", bugUrl = BUG_URL,
@@ -1103,7 +1103,7 @@ local function buildWindow()
 		UI:AskReload()
 	end, "Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 200)
-	sec:WindowLook(UI:Look(db))
+	sec:WindowLook(UI:Look(db), nil, true)
 
 	refreshOptions = function() if win then win:Refresh() end end
 end

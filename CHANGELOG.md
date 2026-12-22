@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Appearance > window look: background opacity and background colour (apply at once) and an accent colour of your own (applies after a reload), with Reset look.
+- Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /sc opens the addon (next to the long one).
 - Colours: the colour buttons stay inside their section.
 - Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).

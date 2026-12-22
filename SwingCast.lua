@@ -1074,7 +1074,7 @@ local function buildWindow()
 	sec = w:Section("colours", "Colours", 8 + swatchRows + 32, "droplet")
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
-		local sw = sec:Button("", R - L - 14, function() pickColor(key) end, c[3] .. " Click to choose.")
+		local sw = sec:Button("", R - L - 24, function() pickColor(key) end, c[3] .. " Click to choose.")
 		sw:SetHeight(22)
 		sw:SetPoint("TOPLEFT", (i % 2 == 1) and L or R, -8 - floor((i - 1) / 2) * 28)
 		local fill = sw:CreateTexture(nil, "ARTWORK")

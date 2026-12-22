@@ -1069,21 +1069,25 @@ local function buildWindow()
 	sec:Dropdown(R, -46, "Font", 210, fontItems, function() return db.font end,
 		function(v) db.font = v; applyLook() end, "Font of the cast time and the swing seconds.")
 
-	local swatchRows = math.ceil(#COLOR_LABELS / 2) * 24
+	-- each colour is a bar with its name inside, in dark or light text depending on the colour
+	local swatchRows = math.ceil(#COLOR_LABELS / 2) * 28
 	sec = w:Section("colours", "Colours", 8 + swatchRows + 32, "droplet")
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
-		local sw = sec:Button(c[2], 36, function() pickColor(key) end, c[3] .. " Click to choose.")
-		sw:SetText("")
-		sw:SetHeight(18)
-		sw:SetPoint("TOPLEFT", (i % 2 == 1) and L or R, -8 - floor((i - 1) / 2) * 24)
+		local sw = sec:Button("", R - L - 14, function() pickColor(key) end, c[3] .. " Click to choose.")
+		sw:SetHeight(22)
+		sw:SetPoint("TOPLEFT", (i % 2 == 1) and L or R, -8 - floor((i - 1) / 2) * 28)
 		local fill = sw:CreateTexture(nil, "ARTWORK")
-		fill:SetPoint("TOPLEFT", 3, -3)
-		fill:SetPoint("BOTTOMRIGHT", -3, 3)
-		w:OnRefresh(function() fill:SetColorTexture(color(key)) end)
-		local t = sec:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-		t:SetPoint("LEFT", sw, "RIGHT", 8, 0)
+		fill:SetPoint("TOPLEFT", 2, -2)
+		fill:SetPoint("BOTTOMRIGHT", -2, 2)
+		local t = sw:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+		t:SetPoint("CENTER")
 		t:SetText(c[2])
+		w:OnRefresh(function()
+			local r, g, b = color(key)
+			fill:SetColorTexture(r, g, b)
+			if 0.299 * r + 0.587 * g + 0.114 * b > 0.55 then t:SetTextColor(0.08, 0.07, 0.06) else t:SetTextColor(1, 1, 1) end
+		end)
 	end
 	sec:Button("Default colours", 140, resetColors, "Set all colours back to the defaults.")
 		:SetPoint("TOPLEFT", L, -8 - swatchRows)

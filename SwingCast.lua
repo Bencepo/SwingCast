@@ -949,25 +949,22 @@ local function applyMinimap()
 	if db.showMinimap then LDBIcon:Show(ADDON) else LDBIcon:Hide(ADDON) end
 end
 
-local function pickColor(key)
+local win -- the options window (buildWindow below)
+
+-- BencepoUI's own colour picker in the look of the options window (the game's ColorPickerFrame is
+-- left alone); Cancel restores the old colour through set. anchor: the swatch, the picker opens below.
+local function pickColor(key, anchor)
 	local r, g, b = color(key)
-	local function set(nr, ng, nb)
+	local title = key
+	for _, c in ipairs(COLOR_LABELS) do
+		if c[1] == key then title = c[2] end
+	end
+	local UI = LibStub("BencepoUI-1.0")
+	UI:PickColor(win and win.T, title, { r, g, b }, function(nr, ng, nb)
 		db.colors[key] = { nr, ng, nb }
 		applyLook()
 		refreshOptions()
-	end
-	local function swatch() set(ColorPickerFrame:GetColorRGB()) end
-	local function cancel() set(r, g, b) end
-	if ColorPickerFrame.SetupColorPickerAndShow then
-		ColorPickerFrame:SetupColorPickerAndShow({ r = r, g = g, b = b, hasOpacity = false,
-			swatchFunc = swatch, cancelFunc = cancel })
-	else
-		ColorPickerFrame.hasOpacity = false
-		ColorPickerFrame.func = swatch
-		ColorPickerFrame.cancelFunc = cancel
-		ColorPickerFrame:SetColorRGB(r, g, b)
-		ColorPickerFrame:Show()
-	end
+	end, nil, false, anchor)
 end
 
 local function resetColors()
@@ -1009,7 +1006,6 @@ end
 -- Own window instead of a page in the game's options (BencepoUI, as in Bencepo's other
 -- addons): it can be dragged anywhere and stays open while you play, so every change
 -- shows live on the cast bar and the strip.
-local win
 local BUG_URL = "https://github.com/Bencepo/SwingCast/issues/new/choose"
 local ACCENT = Look.accent
 
@@ -1074,7 +1070,8 @@ local function buildWindow()
 	sec = w:Section("colours", "Colours", 8 + swatchRows + 32, "droplet")
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
-		local sw = sec:Button("", R - L - 24, function() pickColor(key) end, c[3] .. " Click to choose.")
+		local sw
+		sw = sec:Button("", R - L - 24, function() pickColor(key, sw) end, c[3] .. " Click to choose.")
 		sw:SetHeight(22)
 		sw:SetPoint("TOPLEFT", (i % 2 == 1) and L or R, -8 - floor((i - 1) / 2) * 28)
 		local fill = sw:CreateTexture(nil, "ARTWORK")

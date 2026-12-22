@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
+- The Appearance note no longer touches the window edge.
 - Section titles are centred; dropdowns stay inside the window (a long choice uses a smaller font) and show a chevron.
 - Colours: each colour is a bar with its name inside, so no name runs out of the window.
 - The cast bar and the swing strip in the new look: flat bars on a dark background with a thin frame and a soft light on top, the cast bar coloured by the kind of cast (cast, channel, not interruptible, interrupted), a thin frame around the spell icon. Appearance > Style "Blizzard (game look)" keeps the game's cast bar.

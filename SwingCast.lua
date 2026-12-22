@@ -1102,7 +1102,7 @@ local function buildWindow()
 		db.style = v
 		UI:AskReload()
 	end, "Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface.")
-	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 220)
+	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 200)
 
 	refreshOptions = function() if win then win:Refresh() end end
 end

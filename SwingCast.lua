@@ -146,7 +146,7 @@ end
 function Look.castBar(bar, iconTex)
 	local UI = Look.on()
 	if not UI then return end
-	local T = UI:Theme(Look.accent, db.style)
+	local T = UI:Theme(Look.accent, db.style, UI:Look(db))
 	local colors = {
 		standard = T.accent, empowered = T.accent,
 		channel = { 0.373, 0.780, 0.471 },
@@ -800,7 +800,7 @@ local function makeStrip(name, isMainHand)
 	if UI then
 		bar:SetStatusBarTexture(UI.BAR)
 		bar:SetHeight(db.height)
-		Look.frame(bar, UI:Theme(Look.accent, db.style), UI)
+		Look.frame(bar, UI:Theme(Look.accent, db.style, UI:Look(db)), UI)
 	else
 		bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
 		local bg = bar:CreateTexture(nil, "BACKGROUND")
@@ -1017,7 +1017,7 @@ local function buildWindow()
 	local UI = LibStub("BencepoUI-1.0")
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")
 	-- colours of the logo family with SwingCast's orange; the player's style (Appearance) on top
-	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style)
+	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style, UI:Look(db))
 	win = UI:CreateWindow({
 		name = "SwingCastOptionsFrame", title = ADDON, addon = ADDON,
 		subtitle = (version and not version:find("@")) and version or nil,
@@ -1103,6 +1103,7 @@ local function buildWindow()
 		UI:AskReload()
 	end, "Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 200)
+	sec:WindowLook(UI:Look(db))
 
 	refreshOptions = function() if win then win:Refresh() end end
 end

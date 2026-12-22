@@ -11,6 +11,7 @@ globals = {
 	"SwingCastDB",
 	"SLASH_SWINGCAST1",
 	"SLASH_SWINGCAST2",
+	"SLASH_SWINGCAST3",
 	"SlashCmdList",
 	"SwingCast_OnCompartmentClick",
 	-- set only on clients without SetupColorPickerAndShow (old colour picker API)

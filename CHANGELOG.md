@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New look of the settings window: the logo large at the top with the name in Cinzel, Report a bug, Ko-fi and the website as round buttons, the main actions as tiles with icons, sections with icons and switches instead of tick boxes.
 - The options window is grouped in sections that open and close with a click on their heading, all closed at first; Move strip, Default position and Reset all stay on top. The window is only as tall as the open sections and remembers which ones you opened.
 - Colours of the Bencepo logo family (warm black, SwingCast orange). Options > Appearance > Style: Logo, Slate (the old blue grey) or Graphite; applies after a reload.
 - /swc menu (or /swc settings) opens the window.

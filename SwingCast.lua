@@ -110,6 +110,69 @@ local function fontPath()
 	return FONTS[1].path
 end
 
+---------------------------------------------------------------- logo look
+-- The cast bar and the swing strips in the look of the Bencepo menus: flat bar, dark well, thin line,
+-- a soft light on top. Appearance "Blizzard (game look)" keeps the game's own art.
+local Look = { accent = { 1.00, 0.55, 0.10, 1 }, hidden = setmetatable({}, { __mode = "k" }) }
+
+function Look.on()
+	local UI = LibStub and LibStub("BencepoUI-1.0", true)
+	return UI and UI.Theme and db and db.style ~= "blizzard" and UI or nil
+end
+
+-- Keeps a texture of the game's cast bar invisible, also when the game shows it again.
+function Look.hide(tex)
+	if not tex or Look.hidden[tex] then return end
+	Look.hidden[tex] = true -- kept here, not on the game's texture
+	tex:SetAlpha(0)
+	hooksecurefunc(tex, "SetAlpha", function(self, a) if a and a > 0 then self:SetAlpha(0) end end)
+end
+
+-- A dark backing, a thin frame and the light on top for a status bar.
+function Look.frame(bar, T, UI)
+	local bg = bar:CreateTexture(nil, "BACKGROUND", nil, -8)
+	bg:SetAllPoints()
+	bg:SetColorTexture(T.well[1], T.well[2], T.well[3], 0.85)
+	local edge = CreateFrame("Frame", nil, bar, "BackdropTemplate")
+	edge:SetPoint("TOPLEFT", -1, 1)
+	edge:SetPoint("BOTTOMRIGHT", 1, -1)
+	edge:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+	edge:SetBackdropBorderColor(T.line[1], T.line[2], T.line[3], 1)
+	UI:Gloss(bar)
+	return bg, edge
+end
+
+-- The player cast bar: flat fill coloured by the kind of cast, the game's frame art hidden.
+function Look.castBar(bar, iconTex)
+	local UI = Look.on()
+	if not UI then return end
+	local T = UI:Theme(Look.accent, db.style)
+	local colors = {
+		standard = T.accent, empowered = T.accent,
+		channel = { 0.373, 0.780, 0.471 },
+		uninterruptable = { T.muted[1], T.muted[2], T.muted[3] },
+		interrupted = { 0.86, 0.25, 0.20 },
+	}
+	for _, k in ipairs({ "Border", "BorderShield", "TextBorder", "Flash", "Background" }) do Look.hide(bar[k]) end
+	Look.frame(bar, T, UI)
+	local function paint()
+		bar:SetStatusBarTexture(UI.BAR)
+		local c = colors[bar.barType or "standard"] or T.accent
+		bar:SetStatusBarColor(c[1], c[2], c[3], 1)
+	end
+	paint()
+	bar:HookScript("OnEvent", paint)
+	bar:HookScript("OnShow", paint)
+	if bar.Text and bar.Text.SetTextColor then bar.Text:SetTextColor(T.text[1], T.text[2], T.text[3]) end
+	-- the spell icon gets the same thin frame and shows with it
+	local ring = UI:SkinIcon(iconTex, bar, T)
+	local function follow() ring:SetShown(iconTex:IsShown()) end
+	hooksecurefunc(iconTex, "Show", follow)
+	hooksecurefunc(iconTex, "Hide", follow)
+	hooksecurefunc(iconTex, "SetShown", follow)
+	follow()
+end
+
 ---------------------------------------------------------------- cast bar
 local icon, timeText, lagTex
 local castEnd
@@ -257,6 +320,7 @@ local function setupCastBar()
 	lagTex:Hide()
 
 	castBar:HookScript("OnUpdate", castOnUpdate)
+	pcall(Look.castBar, castBar, icon)
 	applyLook()
 
 	local ev = CreateFrame("Frame")
@@ -728,20 +792,26 @@ end)
 
 local function makeStrip(name, isMainHand)
 	local bar = CreateFrame("StatusBar", nil, UIParent)
-	bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
 	bar:SetStatusBarColor(color("swing"))
 	bar:SetFrameStrata("MEDIUM")
 	bar:Hide()
 
-	local bg = bar:CreateTexture(nil, "BACKGROUND")
-	bg:SetAllPoints()
-	bg:SetColorTexture(0, 0, 0, 0.6)
-
-	local border = CreateFrame("Frame", nil, bar, "BackdropTemplate")
-	border:SetPoint("TOPLEFT", -1, 1)
-	border:SetPoint("BOTTOMRIGHT", 1, -1)
-	border:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
-	border:SetBackdropBorderColor(0, 0, 0, 0.9)
+	local UI = Look.on()
+	if UI then
+		bar:SetStatusBarTexture(UI.BAR)
+		bar:SetHeight(db.height)
+		Look.frame(bar, UI:Theme(Look.accent, db.style), UI)
+	else
+		bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+		local bg = bar:CreateTexture(nil, "BACKGROUND")
+		bg:SetAllPoints()
+		bg:SetColorTexture(0, 0, 0, 0.6)
+		local border = CreateFrame("Frame", nil, bar, "BackdropTemplate")
+		border:SetPoint("TOPLEFT", -1, 1)
+		border:SetPoint("BOTTOMRIGHT", 1, -1)
+		border:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
+		border:SetBackdropBorderColor(0, 0, 0, 0.9)
+	end
 
 	local spark = bar:CreateTexture(nil, "OVERLAY")
 	spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
@@ -941,7 +1011,7 @@ end
 -- shows live on the cast bar and the strip.
 local win
 local BUG_URL = "https://github.com/Bencepo/SwingCast/issues/new/choose"
-local ACCENT = { 1.00, 0.55, 0.10, 1 }
+local ACCENT = Look.accent
 
 local function buildWindow()
 	local UI = LibStub("BencepoUI-1.0")
@@ -1023,11 +1093,11 @@ local function buildWindow()
 
 	sec = w:Section("style", "Appearance", 56, "palette")
 	local function style() return db.style or "logo" end
-	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(), style, function(v)
+	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(true), style, function(v)
 		if v == style() then return end
 		db.style = v
 		UI:AskReload()
-	end, "Colours of SwingCast's window. Applies after reloading the interface.")
+	end, "Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 220)
 
 	refreshOptions = function() if win then win:Refresh() end end

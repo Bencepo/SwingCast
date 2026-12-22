@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The cast bar and the swing strip in the new look: flat bars on a dark background with a thin frame and a soft light on top, the cast bar coloured by the kind of cast (cast, channel, not interruptible, interrupted), a thin frame around the spell icon. Appearance > Style "Blizzard (game look)" keeps the game's cast bar.
+- No text in the windows is cut off any more: buttons, tiles and dropdowns grow or wrap to fit their text.
 - New look of the settings window: the logo large at the top with the name in Cinzel, Report a bug, Ko-fi and the website as round buttons, the main actions as tiles with icons, sections with icons and switches instead of tick boxes.
 - The options window is grouped in sections that open and close with a click on their heading, all closed at first; Move strip, Default position and Reset all stay on top. The window is only as tall as the open sections and remembers which ones you opened.
 - Colours of the Bencepo logo family (warm black, SwingCast orange). Options > Appearance > Style: Logo, Slate (the old blue grey) or Graphite; applies after a reload.

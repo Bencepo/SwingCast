@@ -467,6 +467,15 @@ local function castBarUsable()
 	return true
 end
 
+-- The game places its cast bar only when it first shows (a managed frame without anchors of its
+-- own): after login it has no place until the first cast (#28). It is still the cast bar then,
+-- so the strip waits at its last spot under it (db.castPos) instead of its own position.
+local function castBarWaiting()
+	if not castBar then return false end
+	if castBar.IsEventRegistered and not castBar:IsEventRegistered("UNIT_SPELLCAST_START") then return false end
+	return castBar:GetNumPoints() == 0 or castBar:GetLeft() == nil
+end
+
 -- How far the cast bar reaches below its bar: its text box (the spell name) and Edit Mode's
 -- selection box hang about 12 px under it (editModeSelectionBottomOffset), at a higher strata
 -- than the strip. Measured from the game's frames (only read), in the strip's units; 0 if none.
@@ -482,9 +491,27 @@ local function castBarDrop()
 	return min(bottom - low, 40) * castBar:GetEffectiveScale() / UIParent:GetEffectiveScale()
 end
 
+local onCastBarNow = false -- the last layout put the strip on the cast bar
+local onCastPos = false -- the last layout put it on its last spot under the cast bar (db.castPos)
+
+-- Remembers where the strip sits under the cast bar (screen units, like db.pos), for the next
+-- login: left, top and width of the top strip.
+local function saveCastPos(gap)
+	local left, bottom, width = castBar:GetLeft(), castBar:GetBottom(), castBar:GetWidth()
+	if not (left and bottom and width) then return end
+	local k = castBar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+	local cp = type(db.castPos) == "table" and db.castPos or {}
+	cp[1], cp[2], cp[3] = left * k, bottom * k + gap, width * k
+	db.castPos = cp
+end
+
 local function layoutStrips()
 	if #strips == 0 then return end
 	local onCastBar = db.attach and castBarUsable()
+	local cp = db.castPos
+	local useCastPos = db.attach and not onCastBar and castBarWaiting()
+		and type(cp) == "table" and type(cp[1]) == "number" and type(cp[2]) == "number" and type(cp[3]) == "number"
+	onCastBarNow, onCastPos = onCastBar, useCastPos
 	local showAll = testUntil ~= nil or unlocked ~= nil
 	local activeCount = 0
 	if not showAll then
@@ -495,7 +522,11 @@ local function layoutStrips()
 	local stackAll = showAll or activeCount == 0
 	local count = stackAll and #strips or activeCount
 
-	if not onCastBar then
+	if useCastPos then
+		mover:SetSize(clampInt(cp[3] + 0.5, WIDTH_MIN, WIDTH_MAX), count * db.height + (count - 1) * 2)
+		mover:ClearAllPoints()
+		mover:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", cp[1], cp[2])
+	elseif not onCastBar then
 		mover:SetSize(db.width, count * db.height + (count - 1) * 2)
 		placeMover()
 	end
@@ -503,6 +534,7 @@ local function layoutStrips()
 	-- attached: below the cast bar's text box and Edit Mode's box, never behind them (Ben, #13)
 	local drop = onCastBar and castBarDrop() or 0
 	local top = drop > 0 and -(drop + 6) or -4
+	if onCastBar then saveCastPos(top) end
 	local firstBar, lastBar
 	for i = 1, #strips do
 		local s = strips[i]
@@ -525,6 +557,11 @@ local function layoutStrips()
 		mover:SetPoint("TOPLEFT", firstBar, "TOPLEFT")
 		mover:SetPoint("BOTTOMRIGHT", lastBar, "BOTTOMRIGHT")
 	end
+end
+
+-- The game places its cast bar when it first shows (#28): the strip moves onto it then.
+local function onCastBarShow()
+	if db.attach and not onCastBarNow then layoutStrips() end
 end
 
 local function endPreviewState()
@@ -566,7 +603,7 @@ end
 local function detach()
 	if not db.attach then return end
 	local b = strips[1] and strips[1].bar
-	if castBarUsable() and b and b:GetLeft() then
+	if (castBarUsable() or onCastPos) and b and b:GetLeft() then
 		db.width = clampInt(b:GetWidth() + 0.5, WIDTH_MIN, WIDTH_MAX)
 		db.pos = { "TOPLEFT", "BOTTOMLEFT", b:GetLeft(), b:GetTop() }
 	end
@@ -650,7 +687,8 @@ local function checkCastBar()
 	if not (db and db.attach) then return end
 	local ok = castBarUsable()
 	layoutStrips()
-	if not ok and not hinted and #strips > 0 and loginTime and GetTime() - loginTime > 5 then
+	-- a cast bar the game has not placed yet (no cast since login) is no reason for the hint
+	if not ok and not hinted and #strips > 0 and loginTime and GetTime() - loginTime > 5 and not castBarWaiting() then
 		hinted = true
 		P("the standard cast bar is hidden or replaced by another addon, so the swing strip uses its own position. /swc unlock or Edit Mode to move it.")
 	end
@@ -1325,6 +1363,7 @@ loader:SetScript("OnEvent", function(self, event, name)
 		self:UnregisterEvent("PLAYER_LOGIN")
 		loginTime = GetTime()
 		setupCastBar()
+		if castBar then castBar:HookScript("OnShow", onCastBarShow) end
 		hookEditMode()
 		setupSwing()
 		-- Check cast bar layout again once Edit Mode / other UI addons have finished placing frames.

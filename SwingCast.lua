@@ -1139,7 +1139,8 @@ local function registerSettings()
 	local category, layout = Settings.RegisterVerticalLayoutCategory(ADDON)
 	if layout and CreateSettingsButtonInitializer then
 		layout:AddInitializer(CreateSettingsButtonInitializer("SwingCast has its own window", "Open", function()
-			if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+			-- the game's options stay open under it: HideUIPanel from addon code taints the game's
+			-- panels (as closing the auction house did, BencepoUI minor 14)
 			if not db then return end
 			ensureWindow():Show()
 		end, "Opens the SwingCast window. It can be dragged anywhere and stays open while you play.", true))

@@ -53,6 +53,11 @@ local PRESETS = {
 	{ key = "large", label = "Large", width = 260, height = 12, fontSize = 14, swingText = true, attach = true },
 	{ key = "detached", label = "Detached", width = 300, height = 8, fontSize = 12, swingText = true, attach = false },
 }
+local PRESET_ITEMS = {} -- { key, label } for the dropdowns (options window, Edit Mode panel)
+for _, p in ipairs(PRESETS) do PRESET_ITEMS[#PRESET_ITEMS + 1] = { p.key, p.label } end
+local PRESET_TIP = "Ready-made strip looks: Compact (thin, no seconds), Standard (the defaults), Large (taller, "
+	.. "bigger font), Detached (own spot below the screen centre, wider). Sets width, height, font size, seconds "
+	.. "and attach; fine-tune them afterwards."
 
 -- Colours as { r, g, b }, kept in db.colors and changed in the options window.
 local DEFAULT_COLORS = {
@@ -544,7 +549,18 @@ local function updatePreview()
 	if syncDriver then syncDriver() end
 end
 
-local refreshOptions = function() end -- set by the options window
+local refreshWindow = function() end -- set by the options window
+local editHandle -- BencepoUI's Edit Mode handle of the strip (hookEditMode); .panel once opened
+-- The Edit Mode panel shows preset, width and height too: redrawn with the options window, so
+-- both always show the same values (a hidden window or panel skips its redraw).
+local function refreshEditPanel()
+	local panel = editHandle and editHandle.panel
+	if panel then panel:Refresh() end
+end
+local function refreshOptions()
+	refreshWindow()
+	refreshEditPanel()
+end
 
 -- Takes the strip off the cast bar, starting exactly where it is now.
 local function detach()
@@ -688,9 +704,9 @@ local function hookEditMode()
 	local UI = LibStub("BencepoUI-1.0")
 	local function size(label, key, minV, maxV, step, tip)
 		return { label, minV, maxV, step, function() return db[key] end,
-			function(v) db[key] = v; layoutStrips(); refreshOptions() end, nil, tip }
+			function(v) db[key] = v; layoutStrips(); refreshWindow() end, nil, tip }
 	end
-	UI:EditMode(mover, {
+	editHandle = UI:EditMode(mover, {
 		addon = ADDON,
 		theme = UI:ApplyStyle({ accent = Look.accent }, db.style, UI:Look(db)),
 		onEnter = function()
@@ -704,6 +720,10 @@ local function hookEditMode()
 			placeMover()
 			refreshOptions()
 		end,
+		choices = {
+			{ "Preset", PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
+				applyPreset, PRESET_TIP, "Custom" },
+		},
 		sliders = {
 			size("Strip width (own position)", "width", WIDTH_MIN, WIDTH_MAX, 5,
 				"Width of the strip at its own position. Under the cast bar it takes the cast bar's width."),
@@ -1050,7 +1070,7 @@ local function buildWindow()
 	end
 	local function slider(sec, x, y, key, label, minV, maxV, step, onChange, tip)
 		sec:Slider(x, y, label, minV, maxV, step, function() return db[key] end,
-			function(v) db[key] = v; onChange() end, tip, 170)
+			function(v) db[key] = v; onChange(); refreshEditPanel() end, tip, 170)
 	end
 
 	-- always visible: position of the strip
@@ -1075,15 +1095,9 @@ local function buildWindow()
 	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
 	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
 	check(sec, R, -8, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
-	-- "Custom" is listed only while the settings match no preset
-	sec:Dropdown(L, -58, "Preset", 210, function()
-		local items = {}
-		for _, p in ipairs(PRESETS) do items[#items + 1] = { p.key, p.label } end
-		if not currentPreset() then items[#items + 1] = { "custom", "Custom" } end
-		return items
-	end, function() local p = currentPreset() return p and p.key or "custom" end,
-	function(v) applyPreset(v) end,
-		"Ready-made strip looks: Compact (thin, no seconds), Standard (the defaults), Large (taller, bigger font), Detached (own spot below the screen centre, wider). Sets width, height, font size, seconds and attach; fine-tune them afterwards.")
+	-- "Custom" shows while the settings match no preset (same list as the Edit Mode panel)
+	sec:Dropdown(L, -58, "Preset", 210, PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
+		applyPreset, PRESET_TIP, "Custom")
 	sec:Text(R, -62, "A preset sets width, height, font size, seconds and attach. Change any of them afterwards.", 200)
 
 	sec = w:Section("size", "Size and font", 96, "sliders")
@@ -1133,7 +1147,7 @@ local function buildWindow()
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 200)
 	sec:WindowLook(UI:Look(db), nil, true)
 
-	refreshOptions = function() if win then win:Refresh() end end
+	refreshWindow = function() win:Refresh() end
 end
 
 local function ensureWindow()

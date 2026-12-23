@@ -17,6 +17,7 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 ### Look
 
 - Shared toolkit updated to BencepoUI 29 (choices as dropdown rows in the Edit Mode panel, for SwingCast's strip presets later); no visible change here.
+- Shared toolkit updated to BencepoUI 30 (a confirm dialog in the popup look, for ProfCD's questions later; Edit Mode panels can be redrawn by the addon); no visible change here.
 - The cast bar and the swing strip in the new look: flat bars on a dark background with a thin frame and a soft light on top, the cast bar coloured by the kind of cast (cast, channel, not interruptible, interrupted), a thin frame around the spell icon. Appearance > Style "Blizzard (game look)" keeps the game's cast bar.
 - New look of the settings window: the logo large at the top with the name in Cinzel, Report a bug, Ko-fi and the website as round buttons, the main actions as tiles with icons, sections with icons and switches instead of tick boxes.
 - The options window is grouped in sections that open and close with a click on their heading, all closed at first; Move strip, Default position and Reset all stay on top. The window is only as tall as the open sections and remembers which ones you opened.

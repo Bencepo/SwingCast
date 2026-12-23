@@ -640,7 +640,7 @@ local function hookEditMode()
 	end
 	UI:EditMode(mover, {
 		addon = ADDON,
-		theme = UI:ApplyStyle({ accent = Look.accent }, db.style),
+		theme = UI:ApplyStyle({ accent = Look.accent }, db.style, UI:Look(db)),
 		onEnter = function()
 			onEditModeEnter()
 			return #strips > 0 -- no swing timer found: nothing to place

@@ -14,7 +14,7 @@
 
 ## How to use
 
-- Works without Forever's own swing timer option. If you have it switched on, "Hide built-in swing bars" in the window keeps only the strip visible.
+- Works without Forever's own swing timer. If you switched the game's "Swing Timer" option on, switch it off again (Esc > Options, search "Swing Timer"): SwingCast does not need it, and with both on you see two swing timers.
 - `/swc` or the minimap button opens the window; right-click the button for a preview.
 - Move the strip in Edit Mode or with "Move strip" in the window.
 

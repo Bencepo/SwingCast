@@ -2,41 +2,53 @@
 
 ## Unreleased
 
-- Swing strip under the cast bar: it now starts below the cast bar's text box (the spell name) instead of 4 px under the bar, so Edit Mode's yellow Cast Bar box and the spell name no longer cover the top strip.
+SwingCast 2.0: a new look for the cast bar, the swing strip and the settings window, strip presets, Edit Mode with snapping, colours and a window look of your own, and fixes for taint, the strip's place under the cast bar and the preview.
+
+### New
+
 - Swing strip presets (Options > Swing strip > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults.
-- Swing strip > "Attach to cast bar" off (or /swc attach): without a position of its own yet, the strip now stays where it is under the cast bar instead of jumping below the screen centre; a position you set before is still used. "Reset all" says in its tooltip that Appearance (style, accent colour) is kept.
-- Fix: "Open" under Options > AddOns > SwingCast no longer closes the game's options; the SwingCast window opens on top of them. Closing them from the addon could taint the game's panels (blocked actions).
-- Fix: the spell icon could vanish from a running cast when you switched "Spell icon" or "Icon inside the bar" or left Edit Mode during the cast, if the game hid that cast's times.
-- Fix: the 8 s strip preview (right-click on the minimap button, /swc test) no longer stops at once when you close the settings window or lock the strip during it. Its chat line now says what it shows: every other swing in the queued colour.
-- Fix: opening Edit Mode while the strip was unlocked with /swc unlock or "Move strip" showed the green unlock frame and its label under Edit Mode's mover, the two labels on top of each other. Edit Mode now takes over alone; afterwards the strip is locked, as before.
-- The logo in the game (header of the windows) is round now, without the dark square corners, so it fits every background colour.
-- Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
-- Shared settings window (BencepoUI 21): the colour boxes of the window look (background and accent colour) open a small colour picker in the addon's look, with 16 presets and a hex field, instead of the game's. The prompt to reload after a style or accent change is a small window in the same look.
-- Colours (Options > Colours, /swc color): the toolkit's own colour picker in the look of the options window instead of the game's, opening below the colour bar; Cancel puts the old colour back. Shared settings window (BencepoUI 22): a background colour of your own under Appearance > window look now also colours the panels, darker than the frame so the texts stay readable, and the picker offers a light silver grey instead of a second blue.
-- Settings window (BencepoUI 23): Appearance > window look no longer offers a background colour. The settings window is the addon's only window and keeps the style's own colours completely, frame lines included; a background colour saved before is dropped when the settings window opens. Accent colour and Reset look stay.
-- Settings window (BencepoUI 24): the round buttons at the top (Report a bug, Ko-fi, More from Bencepo, Close) have no discs any more.
-- Shared toolkit updated to BencepoUI 25 (the header gradient in the other Bencepo addons' windows); no visible change here.
-- Shared toolkit updated to BencepoUI 26 (the auction house close button of VendorFloor and TransmogSweep without its ring); no visible change here.
 - Edit Mode (BencepoUI 27): the strip's mover now looks and works like the other Bencepo addons': with Snap on it snaps to Edit Mode's grid and to other frames, and a click on it opens a small panel with the strip width and height.
 - Swing strip unlocked with /swc unlock: with Edit Mode's Snap on (Esc > Edit Mode), it now also snaps when you drag it outside Edit Mode: to the grid when it is switched on, the screen's edges and centre lines, and other frames.
-- Shared toolkit updated to BencepoUI 28 (auction house helpers for VendorFloor and TransmogSweep: centred tab text, the auction house window movable by its header); no visible change here.
-- Shared toolkit updated to BencepoUI 29 (choices as dropdown rows in the Edit Mode panel, for SwingCast's strip presets later); no visible change here.
-- Edit Mode panel (the strip width and height): it now uses your own accent colour from the window look, like the settings window.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /sc opens the addon (next to the long one).
-- Colours: the colour buttons stay inside their section.
-- Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
-- Settings: the options of a section are centred from top to bottom; with one column also from left to right.
-- Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
-- The Appearance note no longer touches the window edge.
-- Section titles are centred; dropdowns stay inside the window (a long choice uses a smaller font) and show a chevron.
-- Colours: each colour is a bar with its name inside, so no name runs out of the window.
+- /swc menu (or /swc settings) opens the window.
+
+### Look
+
+- Shared toolkit updated to BencepoUI 29 (choices as dropdown rows in the Edit Mode panel, for SwingCast's strip presets later); no visible change here.
 - The cast bar and the swing strip in the new look: flat bars on a dark background with a thin frame and a soft light on top, the cast bar coloured by the kind of cast (cast, channel, not interruptible, interrupted), a thin frame around the spell icon. Appearance > Style "Blizzard (game look)" keeps the game's cast bar.
-- No text in the windows is cut off any more: buttons, tiles and dropdowns grow or wrap to fit their text.
 - New look of the settings window: the logo large at the top with the name in Cinzel, Report a bug, Ko-fi and the website as round buttons, the main actions as tiles with icons, sections with icons and switches instead of tick boxes.
 - The options window is grouped in sections that open and close with a click on their heading, all closed at first; Move strip, Default position and Reset all stay on top. The window is only as tall as the open sections and remembers which ones you opened.
 - Colours of the Bencepo logo family (warm black, SwingCast orange). Options > Appearance > Style: Logo, Slate (the old blue grey) or Graphite; applies after a reload.
-- /swc menu (or /swc settings) opens the window.
+- The logo in the game (header of the windows) is round now, without the dark square corners, so it fits every background colour.
+- Colours (Options > Colours, /swc color): the toolkit's own colour picker in the look of the options window instead of the game's, opening below the colour bar; Cancel puts the old colour back. Shared settings window (BencepoUI 22): a background colour of your own under Appearance > window look now also colours the panels, darker than the frame so the texts stay readable, and the picker offers a light silver grey instead of a second blue.
+- Shared settings window (BencepoUI 21): the colour boxes of the window look (background and accent colour) open a small colour picker in the addon's look, with 16 presets and a hex field, instead of the game's. The prompt to reload after a style or accent change is a small window in the same look.
+- Settings window (BencepoUI 23): Appearance > window look no longer offers a background colour. The settings window is the addon's only window and keeps the style's own colours completely, frame lines included; a background colour saved before is dropped when the settings window opens. Accent colour and Reset look stay.
+- Settings window (BencepoUI 24): the round buttons at the top (Report a bug, Ko-fi, More from Bencepo, Close) have no discs any more.
+- Edit Mode panel (the strip width and height): it now uses your own accent colour from the window look, like the settings window.
+- Section titles are centred; dropdowns stay inside the window (a long choice uses a smaller font) and show a chevron.
+- Settings: the options of a section are centred from top to bottom; with one column also from left to right.
+- Settings: switch labels and slider bars always stay inside their section (smaller font or a second line where needed).
+- No text in the windows is cut off any more: buttons, tiles and dropdowns grow or wrap to fit their text.
+- Colours: each colour is a bar with its name inside, so no name runs out of the window.
+- Colours: the colour buttons stay inside their section.
+- The Appearance note no longer touches the window edge.
+- Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
+- Shared toolkit updated to BencepoUI 25 (the header gradient in the other Bencepo addons' windows); no visible change here.
+- Shared toolkit updated to BencepoUI 26 (the auction house close button of VendorFloor and TransmogSweep without its ring); no visible change here.
+- Shared toolkit updated to BencepoUI 28 (auction house helpers for VendorFloor and TransmogSweep: centred tab text, the auction house window movable by its header); no visible change here.
+- Code tidied up for 2.0 (shorter, same behaviour); no visible change.
+
+### Fixes
+
+- Swing strip under the cast bar: it now starts below the cast bar's text box (the spell name) instead of 4 px under the bar, so Edit Mode's yellow Cast Bar box and the spell name no longer cover the top strip.
+- Swing strip > "Attach to cast bar" off (or /swc attach): without a position of its own yet, the strip now stays where it is under the cast bar instead of jumping below the screen centre; a position you set before is still used. "Reset all" says in its tooltip that Appearance (style, accent colour) is kept.
+- Fix: "Open" under Options > AddOns > SwingCast no longer closes the game's options; the SwingCast window opens on top of them. Closing them from the addon could taint the game's panels (blocked actions).
+- Fix: the settings toolkit no longer taints the game's popups and Escape menu (blocked actions such as stopping a cast or opening the spellbook).
+- Fix: the spell icon could vanish from a running cast when you switched "Spell icon" or "Icon inside the bar" or left Edit Mode during the cast, if the game hid that cast's times.
+- Fix: the 8 s strip preview (right-click on the minimap button, /swc test) no longer stops at once when you close the settings window or lock the strip during it. Its chat line now says what it shows: every other swing in the queued colour.
+- Fix: opening Edit Mode while the strip was unlocked with /swc unlock or "Move strip" showed the green unlock frame and its label under Edit Mode's mover, the two labels on top of each other. Edit Mode now takes over alone; afterwards the strip is locked, as before.
+- The "Hide built-in swing bars" option (/swc hidenative) is gone: SwingCast no longer changes the game's own swing timer bars (writing to the game's frames risks taint). SwingCast does not need the game's "Swing Timer" option; if you switched it on, switch it off again (Esc > Options, search "Swing Timer"), or you see two swing timers.
 
 ## 1.1.6
 

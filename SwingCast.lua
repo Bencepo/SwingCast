@@ -10,7 +10,7 @@
 -- swings (main hand, off hand, ranged) with its duration and without secrecy, so the
 -- strip needs neither the combat log nor the built-in swing timer. It is tinted while an
 -- on-next-swing ability (Maul, Heroic Strike, Cleave, Raptor Strike) is queued.
--- If the built-in swing timer is switched on, its bars can be hidden (hideNative).
+-- The game's own "Swing Timer" option is not needed (players switch it off to avoid two timers).
 --
 -- /swc  opens the options window (/swc help lists the settings).
 
@@ -33,7 +33,6 @@ local DEFAULTS = {
 	latency = true,    -- latency zone at the end of the cast bar
 	swing = true,      -- swing strip under the cast bar
 	swingText = true,  -- seconds to the next swing on the strip
-	hideNative = true, -- hide the look of the built-in swing timer bars
 	height = 6,        -- height of a swing strip in pixels
 	showMinimap = true, -- minimap button
 	font = "FRIZQT",    -- font of the cast time and the swing seconds
@@ -80,7 +79,6 @@ local FONTS = {
 -- A full strip stays this long after its swing is due, so it does not flicker while
 -- the next swing's event is on its way, and hides when auto attack stops.
 local SWING_GRACE = 0.4
-local SWING_FRAMES = { "SwingTimerMainHandFrame", "SwingTimerOffHandFrame", "SwingTimerRangedFrame" }
 
 -- All ranks: an old action button can still hold a low rank, and IsCurrentSpell
 -- only reports the exact rank that was queued. First match decides the colour.
@@ -140,18 +138,17 @@ function Look.hide(tex)
 	hooksecurefunc(tex, "SetAlpha", function(self, a) if a and a > 0 then self:SetAlpha(0) end end)
 end
 
--- A dark backing, a thin frame and the light on top for a status bar.
-function Look.frame(bar, T, UI)
-	local bg = bar:CreateTexture(nil, "BACKGROUND", nil, -8)
-	bg:SetAllPoints()
-	bg:SetColorTexture(T.well[1], T.well[2], T.well[3], 0.85)
+-- A dark backing and a thin frame for a status bar; with UI (logo look) also the light on top.
+function Look.frame(bar, bg, bgAlpha, line, lineAlpha, UI)
+	local back = bar:CreateTexture(nil, "BACKGROUND", nil, -8)
+	back:SetAllPoints()
+	back:SetColorTexture(bg[1], bg[2], bg[3], bgAlpha)
 	local edge = CreateFrame("Frame", nil, bar, "BackdropTemplate")
 	edge:SetPoint("TOPLEFT", -1, 1)
 	edge:SetPoint("BOTTOMRIGHT", 1, -1)
 	edge:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
-	edge:SetBackdropBorderColor(T.line[1], T.line[2], T.line[3], 1)
-	UI:Gloss(bar)
-	return bg, edge
+	edge:SetBackdropBorderColor(line[1], line[2], line[3], lineAlpha)
+	if UI then UI:Gloss(bar) end
 end
 
 -- The player cast bar: flat fill coloured by the kind of cast, the game's frame art hidden.
@@ -166,7 +163,7 @@ function Look.castBar(bar, iconTex)
 		interrupted = { 0.86, 0.25, 0.20 },
 	}
 	for _, k in ipairs({ "Border", "BorderShield", "TextBorder", "Flash", "Background" }) do Look.hide(bar[k]) end
-	Look.frame(bar, T, UI)
+	Look.frame(bar, T.well, 0.85, T.line, 1, UI)
 	local function paint()
 		bar:SetStatusBarTexture(UI.BAR)
 		local c = colors[bar.barType or "standard"] or T.accent
@@ -356,7 +353,7 @@ local function setupCastBar()
 end
 
 ---------------------------------------------------------------- swing strips
--- { name, bar, text, spark, isMainHand, visible, native = built-in frame or nil,
+-- { bar, text, spark, isMainHand, visible,
 --   swingStart, swingDur, swingEnd, swingSpeed }
 local strips = {}
 
@@ -715,36 +712,7 @@ local function hookEditMode()
 	})
 end
 
-local failed
-local settingAlpha = false
-local function nativeAlpha()
-	return (db and db.swing and db.hideNative and not failed) and 0 or 1
-end
--- Hides only the built-in bar's contents. The frame's own alpha stays untouched:
--- the game reads it for its fading and hides the bar for good when it finds 0.
-local function alphaAll(a, ...)
-	for i = 1, select("#", ...) do (select(i, ...)):SetAlpha(a) end
-end
-local function setNativeLook(native, a)
-	if not native then return end
-	settingAlpha = true
-	alphaAll(a, native:GetRegions())
-	alphaAll(a, native:GetChildren())
-	settingAlpha = false
-end
--- the game may set the alpha of the bar's parts itself (flash, fade): keep them hidden
-local function keepHidden(self, a)
-	if settingAlpha or a == 0 or nativeAlpha() ~= 0 then return end
-	settingAlpha = true
-	self:SetAlpha(0)
-	settingAlpha = false
-end
-local function applyNativeLook()
-	local a = nativeAlpha()
-	for _, s in ipairs(strips) do
-		setNativeLook(s.native, a)
-	end
-end
+local failed -- the strip hit an error: it stays off until a /reload
 
 local function setStripVisible(s, show)
 	if s.visible == show then return false end
@@ -799,7 +767,7 @@ local function swingRunning(s, now)
 	return s.swingEnd ~= nil and now < s.swingEnd + SWING_GRACE
 end
 
--- If the strip ever fails, the built-in bars (if on) come back, so a swing timer is never lost.
+-- If the strip ever fails it switches itself off (no endless errors every frame).
 local function safeUpdate(s, now)
 	if failed then return false end
 	if not testUntil and not (db.swing and swingRunning(s, now)) then
@@ -811,9 +779,8 @@ local function safeUpdate(s, now)
 		for _, x in ipairs(strips) do
 			x.visible = false
 			x.bar:Hide()
-			setNativeLook(x.native, 1)
 		end
-		P("swing strip off after an error, the built-in swing timer is shown again. /reload to retry. " .. tostring(changed))
+		P("swing strip off after an error. /reload to retry. " .. tostring(changed))
 		if syncDriver then syncDriver() end
 		return false
 	end
@@ -871,7 +838,7 @@ driver:SetScript("OnUpdate", function()
 	if not anyShown and not testUntil then syncDriver() end
 end)
 
-local function makeStrip(name, isMainHand)
+local function makeStrip(isMainHand)
 	local bar = CreateFrame("StatusBar", nil, UIParent)
 	bar:SetStatusBarColor(color("swing"))
 	bar:SetFrameStrata("MEDIUM")
@@ -881,17 +848,11 @@ local function makeStrip(name, isMainHand)
 	if UI then
 		bar:SetStatusBarTexture(UI.BAR)
 		bar:SetHeight(db.height)
-		Look.frame(bar, UI:Theme(Look.accent, db.style, UI:Look(db)), UI)
+		local T = UI:Theme(Look.accent, db.style, UI:Look(db))
+		Look.frame(bar, T.well, 0.85, T.line, 1, UI)
 	else
 		bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-		local bg = bar:CreateTexture(nil, "BACKGROUND")
-		bg:SetAllPoints()
-		bg:SetColorTexture(0, 0, 0, 0.6)
-		local border = CreateFrame("Frame", nil, bar, "BackdropTemplate")
-		border:SetPoint("TOPLEFT", -1, 1)
-		border:SetPoint("BOTTOMRIGHT", 1, -1)
-		border:SetBackdrop({ edgeFile = WHITE, edgeSize = 1 })
-		border:SetBackdropBorderColor(0, 0, 0, 0.9)
+		Look.frame(bar, { 0, 0, 0 }, 0.6, { 0, 0, 0 }, 0.9)
 	end
 
 	local spark = bar:CreateTexture(nil, "OVERLAY")
@@ -903,22 +864,7 @@ local function makeStrip(name, isMainHand)
 	local text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	text:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
 
-	return { name = name, bar = bar, text = text, spark = spark, isMainHand = isMainHand, visible = false, hadText = false }
-end
-
--- The built-in swing timer (if the game loads it): only its look is hidden, nothing is read from it.
-local function hookNative(s)
-	if s.native then return end
-	local native = _G[s.name]
-	if not (native and native.StatusBar) then return end
-	s.native = native
-	native:HookScript("OnShow", function(self)
-		setNativeLook(self, nativeAlpha())
-	end)
-	for _, c in ipairs({ native:GetChildren() }) do
-		hooksecurefunc(c, "SetAlpha", keepHidden)
-	end
-	setNativeLook(native, nativeAlpha())
+	return { bar = bar, text = text, spark = spark, isMainHand = isMainHand, visible = false, hadText = false }
 end
 
 -- Font and colours, applied again whenever a setting changes.
@@ -933,10 +879,6 @@ applyLook = function()
 		s.text:SetFont(path, max(db.fontSize - 2, 7), "OUTLINE")
 	end
 	applyBarColors()
-end
-
-local function hookNatives()
-	for _, s in ipairs(strips) do hookNative(s) end
 end
 
 -- PLAYER_SWING: (duration, swing type). The duration falls back to the weapon speed.
@@ -972,14 +914,10 @@ local function onSpeedChange()
 	end
 end
 
-local queueEvents
-local swingEvents
 local function setupSwing()
 	if #strips > 0 then return end
-	for _, name in ipairs(SWING_FRAMES) do
-		strips[#strips + 1] = makeStrip(name, name == "SwingTimerMainHandFrame")
-	end
-	hookNatives()
+	-- main hand, off hand, ranged; queued abilities tint only the main hand
+	strips[1], strips[2], strips[3] = makeStrip(true), makeStrip(false), makeStrip(false)
 	local e = Enum and Enum.PlayerSwingType
 	if e then
 		if e.MainHand then HAND_INDEX[e.MainHand] = 1 end
@@ -988,7 +926,7 @@ local function setupSwing()
 	else
 		HAND_INDEX[0], HAND_INDEX[1], HAND_INDEX[2] = 1, 2, 3
 	end
-	swingEvents = CreateFrame("Frame")
+	local swingEvents = CreateFrame("Frame")
 	swingEvents:RegisterEvent("PLAYER_SWING")
 	swingEvents:RegisterUnitEvent("UNIT_ATTACK_SPEED", "player")
 	swingEvents:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
@@ -1006,8 +944,8 @@ local function setupSwing()
 			onSpeedChange()
 		end
 	end)
-	if queueList and not queueEvents then
-		queueEvents = CreateFrame("Frame")
+	if queueList then
+		local queueEvents = CreateFrame("Frame")
 		queueEvents:RegisterEvent("CURRENT_SPELL_CAST_CHANGED")
 		queueEvents:SetScript("OnEvent", function()
 			if not testUntil then refreshTint(queuedColor()) end
@@ -1015,7 +953,6 @@ local function setupSwing()
 	end
 	tint = queuedColor()
 	layoutStrips()
-	applyNativeLook()
 	applyLook()
 	syncDriver()
 end
@@ -1074,8 +1011,7 @@ local function setToggle(key, value)
 		detach()
 	end
 	db[key] = value
-	if key == "swing" or key == "hideNative" then
-		applyNativeLook()
+	if key == "swing" then
 		syncDriver()
 	elseif key == "attach" then
 		checkCastBar()
@@ -1094,17 +1030,16 @@ end
 -- addons): it can be dragged anywhere and stays open while you play, so every change
 -- shows live on the cast bar and the strip.
 local BUG_URL = "https://github.com/Bencepo/SwingCast/issues/new/choose"
-local ACCENT = Look.accent
 
 local function buildWindow()
 	local UI = LibStub("BencepoUI-1.0")
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")
 	-- colours of the logo family with SwingCast's orange; the player's style (Appearance) on top
-	local THEME = UI:ApplyStyle({ accent = ACCENT }, db.style, UI:Look(db))
+	local THEME = UI:ApplyStyle({ accent = Look.accent }, db.style, UI:Look(db))
 	win = UI:CreateWindow({ solid = true,
 		name = "SwingCastOptionsFrame", title = ADDON, addon = ADDON,
 		subtitle = (version and not version:find("@")) and version or nil,
-		width = 500, height = 400, theme = THEME, accent = ACCENT, db = db, posKey = "optPos", bugUrl = BUG_URL,
+		width = 500, height = 400, theme = THEME, accent = Look.accent, db = db, posKey = "optPos", bugUrl = BUG_URL,
 		onShow = function() optionsShown = true; updatePreview() end,
 		onHide = function() optionsShown = false; updatePreview() end,
 	})
@@ -1139,8 +1074,7 @@ local function buildWindow()
 	sec = w:Section("swing", "Swing strip", 104, "sword")
 	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
 	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
-	check(sec, R, -8, "hideNative", "Hide built-in swing bars", "Hide the look of Forever's own swing timer bars while the strip is on.")
-	check(sec, R, -32, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
+	check(sec, R, -8, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
 	-- "Custom" is listed only while the settings match no preset
 	sec:Dropdown(L, -58, "Preset", 210, function()
 		local items = {}
@@ -1254,19 +1188,18 @@ local function registerMinimap()
 end
 
 ---------------------------------------------------------------- settings
+-- /swc <key> switches a setting on or off (in this order in /swc help)
 local TOGGLES = {
-	icon = "spell icon",
-	iconInside = "spell icon inside the cast bar",
-	time = "cast time",
-	latency = "latency zone",
-	swing = "swing strip",
-	swingText = "swing seconds",
-	hideNative = "hide the built-in swing bars",
-	attach = "swing strip attached to the cast bar",
+	{ "icon", "spell icon" },
+	{ "iconInside", "spell icon inside the cast bar" },
+	{ "time", "cast time" },
+	{ "latency", "latency zone" },
+	{ "swing", "swing strip" },
+	{ "swingText", "swing seconds" },
+	{ "attach", "swing strip attached to the cast bar" },
 }
-local ORDER = { "icon", "iconInside", "time", "latency", "swing", "swingText", "hideNative", "attach" }
-local KEY = {} -- lower-case command -> setting key, so /swc swingtext works too
-for _, k in ipairs(ORDER) do KEY[k:lower()] = k end
+local KEY = {} -- lower-case command -> toggle, so /swc swingtext works too
+for _, t in ipairs(TOGGLES) do KEY[t[1]:lower()] = t end
 
 SLASH_SWINGCAST1 = "/swc"
 SLASH_SWINGCAST2 = "/swingcast"
@@ -1276,10 +1209,11 @@ SlashCmdList.SWINGCAST = function(msg)
 	local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
 	if arg == "" then arg = nil end
 	local num = tonumber(arg)
-	local key = KEY[cmd or ""]
-	if key then
+	local toggle = KEY[cmd or ""]
+	if toggle then
+		local key = toggle[1]
 		setToggle(key, not db[key])
-		P(TOGGLES[key] .. ": " .. (db[key] and "on" or "off"))
+		P(toggle[2] .. ": " .. (db[key] and "on" or "off"))
 	elseif cmd == nil or cmd == "" or cmd == "options" or cmd == "config" or cmd == "menu" or cmd == "settings" then
 		openOptions()
 	elseif cmd == "unlock" or cmd == "move" then
@@ -1331,14 +1265,13 @@ SlashCmdList.SWINGCAST = function(msg)
 		applyLook()
 		applyIcon()
 		layoutStrips()
-		applyNativeLook()
 		applyMinimap()
 		syncDriver()
 		P("settings reset.")
 	else
 		P("/swc opens the window. /swc <setting> switches it on or off:")
-		for _, k in ipairs(ORDER) do
-			print(format("  %s - %s (%s)", k, TOGGLES[k], db[k] and "on" or "off"))
+		for _, t in ipairs(TOGGLES) do
+			print(format("  %s - %s (%s)", t[1], t[2], db[t[1]] and "on" or "off"))
 		end
 		print("  height <2-20> - swing strip height (" .. db.height .. ")")
 		print("  preset compact|standard|large|detached - ready-made swing strip look")
@@ -1367,14 +1300,13 @@ loader:SetScript("OnEvent", function(self, event, name)
 		for k, v in pairs(DEFAULTS) do
 			if db[k] == nil then db[k] = v end
 		end
+		db.hideNative = nil -- option removed in 2.0 (the built-in swing timer is no longer hidden)
 		db.colors = db.colors or {}
 		for k, v in pairs(DEFAULT_COLORS) do
 			if type(db.colors[k]) ~= "table" then db.colors[k] = CopyTable(v) end
 		end
 		registerSettings()
 		registerMinimap()
-	elseif event == "ADDON_LOADED" and name == "Blizzard_SwingTimer" then
-		hookNatives()
 	elseif event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
 		loginTime = GetTime()
@@ -1385,6 +1317,5 @@ loader:SetScript("OnEvent", function(self, event, name)
 		C_Timer.After(6, checkCastBar)
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		checkCastBar()
-		applyNativeLook()
 	end
 end)

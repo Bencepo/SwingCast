@@ -375,6 +375,7 @@ local function speedFor(i)
 end
 local tint = "swing"
 local testUntil
+local testEnd -- end of the 8 s preview (startTest); outlives the window's preview
 
 local function queuedColor()
 	if not queueList then return "swing" end
@@ -506,7 +507,8 @@ end
 -- The preview runs while the strip is unlocked or the options window is open.
 local function updatePreview()
 	local wasPreview = testUntil ~= nil
-	testUntil = (unlocked or optionsShown) and huge or nil
+	local timed = testEnd and testEnd > GetTime() and testEnd or nil
+	testUntil = (unlocked or optionsShown) and huge or timed
 	if wasPreview and not testUntil then
 		endPreviewState()
 	elseif testUntil and not wasPreview then
@@ -999,10 +1001,11 @@ local function startTest()
 		P(SWING_NOT_FOUND)
 		return
 	end
-	testUntil = max(testUntil or 0, GetTime() + 8) -- never cuts short the open window's preview
+	testEnd = GetTime() + 8
+	testUntil = max(testUntil or 0, testEnd) -- never cuts short the open window's preview
 	layoutStrips()
 	syncDriver()
-	P("8 s preview of the swing strip, the second half tinted as if Maul were queued.")
+	P("8 s preview of the swing strip; every other swing shows the queued colour.")
 end
 
 -- Changing a switch: store it and redraw what depends on it.

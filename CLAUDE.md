@@ -20,6 +20,7 @@ SwingCast: extends the standard player cast bar for WoW Forever (Lua 5.1). Autho
 
 ## Rules
 
+- Never close or hide the game's own panels from addon code (`HideUIPanel(SettingsPanel)` and the like, Ben, Dec 2026): it taints them. The SwingCast window (strata DIALOG) opens on top of the game's options instead.
 - English only: UI texts, commands, descriptions. No translations, no `Notes-xxXX` in the .toc. Settings in a window of its own, not Blizzard's options.
 - CI runs luacheck and LuaLS with the WoW API annotations; LuaLS must report zero diagnostics or the release stops.
 - Release: new version heading at the top of `CHANGELOG.md`, push to `main`; the workflow uploads to CurseForge and Wago. Test in game first.

@@ -1013,6 +1013,11 @@ end
 
 -- Changing a switch: store it and redraw what depends on it.
 local function setToggle(key, value)
+	-- "Attach to cast bar" off without an own position yet: the strip starts where it is now,
+	-- as after a drag (Ben, #13); a saved own position is still used
+	if key == "attach" and not value and db.attach and not (type(db.pos) == "table" and db.pos[1]) then
+		detach()
+	end
 	db[key] = value
 	if key == "swing" or key == "hideNative" then
 		applyNativeLook()
@@ -1064,7 +1069,7 @@ local function buildWindow()
 		{ "move", "Move strip", function() if unlocked then lock() else unlock("manual") end end,
 			"Takes the strip off the cast bar so you can drag it anywhere. Click again or right-click the strip to lock. The game's Edit Mode moves it too." },
 		{ "target", "Default position", resetPosition, "Put the strip back under the cast bar." },
-		{ "reset", "Reset all", function() SlashCmdList.SWINGCAST("reset") end, "All settings back to the defaults." },
+		{ "reset", "Reset all", function() SlashCmdList.SWINGCAST("reset") end, "All settings except Appearance back to the defaults." },
 	}, 54)
 	w:OnRefresh(function() tiles[1]:SetText(unlocked == "manual" and "Lock strip" or "Move strip") end)
 	top:Text(2, -64, "While this window is open the swing strip shows a preview. Open it with /swc menu.", 470)

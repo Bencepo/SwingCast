@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Swing strip > "Attach to cast bar" off (or /swc attach): without a position of its own yet, the strip now stays where it is under the cast bar instead of jumping below the screen centre; a position you set before is still used. "Reset all" says in its tooltip that Appearance (style, accent colour) is kept.
 - Fix: "Open" under Options > AddOns > SwingCast no longer closes the game's options; the SwingCast window opens on top of them. Closing them from the addon could taint the game's panels (blocked actions).
 - Fix: the spell icon could vanish from a running cast when you switched "Spell icon" or "Icon inside the bar" or left Edit Mode during the cast, if the game hid that cast's times.
 - Fix: the 8 s strip preview (right-click on the minimap button, /swc test) no longer stops at once when you close the settings window or lock the strip during it. Its chat line now says what it shows: every other swing in the queued colour.

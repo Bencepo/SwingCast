@@ -6,7 +6,7 @@
 --   * remaining cast time on the bar
 --   * latency zone at the end of the bar (red: what the server still needs)
 --   * the swing timer as a thin strip right under the bar, with a latency zone at its end
---     (hunters: plus Auto Shot's wind-up on the ranged strip)
+--     (Auto Shot and wands: plus the shot's wind-up on the ranged strip)
 -- The swing strip runs on the game's PLAYER_SWING event: Forever reports each of your
 -- swings (main hand, off hand, ranged) with its duration and without secrecy, so the
 -- strip needs neither the combat log nor the built-in swing timer. It is tinted while an
@@ -43,9 +43,10 @@ local DEFAULTS = {
 	width = 200,        -- width of the swing strip at its own position
 }
 local WIDTH_MIN, WIDTH_MAX = 60, 600
--- Auto Shot's wind-up (hunters): the shot fires this long after the ranged strip's zone starts,
--- and moving in it delays the shot. Fixed, not scaled by haste (Ben to confirm in game, #34).
-local AUTO_SHOT_WINDUP = 0.5
+-- Wind-up of Auto Shot and wand shots at the weapon's base speed: the shot fires this long after
+-- the ranged strip's zone starts, and moving in it delays the shot. Ranged haste shortens it
+-- (0.5 / haste multiplier; Ben, #34, from the Forever hunter wiki and Blizzard's beta post).
+local SHOT_WINDUP = 0.5
 
 -- Ready-made looks of the swing strip (Ben, #13): each sets these keys, the player can fine-tune
 -- afterwards. Standard is the defaults; Detached also puts the strip on its own spot below the
@@ -399,6 +400,46 @@ local function speedFor(i)
 	end
 	if issecret(v) or type(v) ~= "number" or v <= 0 then return nil end
 	return v
+end
+
+-- The ranged weapon (slot 18): does its shot have a wind-up, and its base speed from the
+-- tooltip ("Speed 2.80"). Cached until the ranged slot changes; a tooltip that has not loaded
+-- yet is asked again next time.
+local WINDUP_SUBCLASS = { [2] = "HUNTER", [3] = "HUNTER", [18] = "HUNTER", [19] = true } -- bow, gun, crossbow; wand
+local rangedWindup, rangedBase -- nil: not looked up yet; false: none
+local function rangedWeapon()
+	if rangedWindup == nil then
+		local id = GetInventoryItemID("player", 18)
+		local sub = id and select(7, C_Item.GetItemInfoInstant(id))
+		local need = sub and WINDUP_SUBCLASS[sub]
+		rangedWindup = need == true or (need ~= nil and need == playerClass)
+	end
+	if rangedWindup and not rangedBase and C_TooltipInfo and C_TooltipInfo.GetInventoryItem then
+		local data = C_TooltipInfo.GetInventoryItem("player", 18)
+		local label = _G["SPEED"] -- "Speed" in the client's language
+		if type(label) ~= "string" then label = "Speed" end
+		for _, line in ipairs(data and data.lines or {}) do
+			local t = line.rightText
+			if type(t) == "string" and not issecret(t) then
+				-- "Speed 2.80" on the right of the damage line; other languages: a number with
+				-- two decimals there
+				local at = t:find(label, 1, true)
+				local n = at and t:match("(%d+[%.,]%d+)", at) or t:match("(%d+[%.,]%d%d)%s*$")
+				n = n and tonumber((n:gsub(",", ".")))
+				if n and n > 0 then rangedBase = n end
+			end
+		end
+	end
+	return rangedWindup, rangedBase
+end
+
+-- The wind-up of the next ranged shot in seconds (0: none): SHOT_WINDUP scaled by ranged haste,
+-- the ratio of the current speed (UnitRangedDamage, hasted) to the weapon's base speed.
+local function shotWindup(speed)
+	local windup, base = rangedWeapon()
+	if not windup then return 0 end
+	if issecret(speed) or type(speed) ~= "number" or speed <= 0 or not base then return SHOT_WINDUP end
+	return min(max(SHOT_WINDUP * speed / base, 0.05), 1)
 end
 local tint = "swing"
 local testUntil
@@ -810,11 +851,12 @@ local function setSeconds(s, secs)
 end
 
 -- Seconds at the end of a swing that are too late to act on (#34): the latency, and for a
--- hunter's ranged strip also Auto Shot's wind-up (stop moving before it, or the shot waits).
+-- ranged strip also the shot's wind-up for Auto Shot and wands (stop moving before it, or the
+-- shot waits). Thrown weapons: latency only.
 local function zoneFor(s)
 	if not db.swingLatency then return 0 end
 	local secs = latencySeconds()
-	if s.isRanged and playerClass == "HUNTER" then secs = secs + AUTO_SHOT_WINDUP end
+	if s.isRanged then secs = secs + shotWindup(s.swingSpeed or speedFor(3)) end
 	return secs
 end
 
@@ -1045,6 +1087,8 @@ local function setupSwing()
 			if a1 == 17 then
 				offHandWeapon = nil
 				if not hasOffHandWeapon() and strips[2] then strips[2].swingEnd = nil end
+			elseif a1 == 18 then
+				rangedWindup, rangedBase = nil, nil
 			end
 			onSpeedChange()
 		else
@@ -1186,7 +1230,7 @@ local function buildWindow()
 	sec = w:Section("swing", "Swing strip", 104, "sword")
 	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
 	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
-	check(sec, R, -32, "swingLatency", "Latency zone", "Zone at the end of the swing strip: the time the game still needs. Hunters: the ranged strip's zone includes Auto Shot's wind-up, so stop moving once the strip reaches it.")
+	check(sec, R, -32, "swingLatency", "Latency zone", "Zone at the end of the swing strip: the time the game still needs. Auto Shot and wands: the ranged strip's zone includes the shot's wind-up, so stop moving once the strip reaches it.")
 	check(sec, R, -8, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
 	-- "Custom" shows while the settings match no preset (same list as the Edit Mode panel)
 	sec:Dropdown(L, -58, "Preset", 210, PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,

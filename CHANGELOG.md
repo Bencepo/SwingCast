@@ -12,6 +12,7 @@
 - Shared toolkit updated to BencepoUI 26 (the auction house close button of VendorFloor and TransmogSweep without its ring); no visible change here.
 - Edit Mode (BencepoUI 27): the strip's mover now looks and works like the other Bencepo addons': with Snap on it snaps to Edit Mode's grid and to other frames, and a click on it opens a small panel with the strip width and height.
 - Swing strip unlocked with /swc unlock: with Edit Mode's Snap on (Esc > Edit Mode), it now also snaps when you drag it outside Edit Mode: to the grid when it is switched on, the screen's edges and centre lines, and other frames.
+- Edit Mode panel (the strip width and height): it now uses your own accent colour from the window look, like the settings window.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.
 - Short command /sc opens the addon (next to the long one).
 - Colours: the colour buttons stay inside their section.

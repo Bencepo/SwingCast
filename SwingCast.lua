@@ -570,6 +570,8 @@ mover:SetScript("OnDragStart", function(self)
 end)
 mover:SetScript("OnDragStop", function(self)
 	self:StopMovingOrSizing()
+	-- with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other frames)
+	LibStub("BencepoUI-1.0"):Snap(self)
 	db.pos = { "TOPLEFT", "BOTTOMLEFT", self:GetLeft(), self:GetTop() }
 	placeMover()
 end)

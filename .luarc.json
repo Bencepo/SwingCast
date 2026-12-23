@@ -10,18 +10,11 @@
   ],
   "diagnostics.globals": [
     "CastingBarFrame",
-    "ColorPickerFrame",
     "CreateSettingsButtonInitializer",
-    "EditModeManagerFrame",
-    "EventRegistry",
     "IsCurrentSpell",
-    "MinimalSliderWithSteppersMixin",
     "PlayerCastingBarFrame",
     "Settings",
-    "SettingsPanel",
     "SlashCmdList",
-    "SwingTimerMainHandFrame",
-    "UISpecialFrames",
     "issecretvalue"
   ]
 }

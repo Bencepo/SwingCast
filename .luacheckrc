@@ -14,8 +14,6 @@ globals = {
 	"SLASH_SWINGCAST3",
 	"SlashCmdList",
 	"SwingCast_OnCompartmentClick",
-	-- set only on clients without SetupColorPickerAndShow (old colour picker API)
-	"ColorPickerFrame",
 }
 
 exclude_files = { ".release/**", "Libs/**" }

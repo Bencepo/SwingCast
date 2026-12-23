@@ -280,11 +280,14 @@ applyIcon = function()
 		icon:SetSize(h + 6, h + 6)
 		icon:SetPoint("RIGHT", castBar, "LEFT", -5, 0)
 	end
-	-- in Edit Mode the bar shows without a cast: show a placeholder icon there
-	if editModeOpen and not castEnd then
+	-- in Edit Mode the bar shows without a cast: show a placeholder icon there.
+	-- Asks the game, not castEnd: castEnd stays nil while a cast's times are secret.
+	local tex = castInfo()
+	local casting = issecret(tex) or tex ~= nil
+	if editModeOpen and not casting then
 		icon:SetTexture(134400)
 		icon:SetShown(db.icon)
-	elseif not castEnd then
+	elseif not casting then
 		icon:Hide()
 	else
 		icon:SetShown(db.icon)
@@ -372,6 +375,7 @@ local function speedFor(i)
 end
 local tint = "swing"
 local testUntil
+local testEnd -- end of the 8 s preview (startTest); outlives the window's preview
 
 local function queuedColor()
 	if not queueList then return "swing" end
@@ -503,7 +507,8 @@ end
 -- The preview runs while the strip is unlocked or the options window is open.
 local function updatePreview()
 	local wasPreview = testUntil ~= nil
-	testUntil = (unlocked or optionsShown) and huge or nil
+	local timed = testEnd and testEnd > GetTime() and testEnd or nil
+	testUntil = (unlocked or optionsShown) and huge or timed
 	if wasPreview and not testUntil then
 		endPreviewState()
 	elseif testUntil and not wasPreview then
@@ -611,6 +616,9 @@ end
 local function onEditModeEnter()
 	editModeOpen = true
 	applyIcon()
+	-- Edit Mode's mover takes over from /swc unlock: no second overlay and label under it
+	-- (the strip was locked after Edit Mode before too)
+	if unlocked == "manual" then lock() end
 	unlock("editmode")
 end
 
@@ -996,10 +1004,11 @@ local function startTest()
 		P(SWING_NOT_FOUND)
 		return
 	end
-	testUntil = max(testUntil or 0, GetTime() + 8) -- never cuts short the open window's preview
+	testEnd = GetTime() + 8
+	testUntil = max(testUntil or 0, testEnd) -- never cuts short the open window's preview
 	layoutStrips()
 	syncDriver()
-	P("8 s preview of the swing strip, the second half tinted as if Maul were queued.")
+	P("8 s preview of the swing strip; every other swing shows the queued colour.")
 end
 
 -- Changing a switch: store it and redraw what depends on it.
@@ -1139,7 +1148,8 @@ local function registerSettings()
 	local category, layout = Settings.RegisterVerticalLayoutCategory(ADDON)
 	if layout and CreateSettingsButtonInitializer then
 		layout:AddInitializer(CreateSettingsButtonInitializer("SwingCast has its own window", "Open", function()
-			if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+			-- the game's options stay open under it: HideUIPanel from addon code taints the game's
+			-- panels (as closing the auction house did, BencepoUI minor 14)
 			if not db then return end
 			ensureWindow():Show()
 		end, "Opens the SwingCast window. It can be dragged anywhere and stays open while you play.", true))

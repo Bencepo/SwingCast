@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Swing strip under the cast bar: it now starts below the cast bar's text box (the spell name) instead of 4 px under the bar, so Edit Mode's yellow Cast Bar box and the spell name no longer cover the top strip.
+- Swing strip presets (Options > Swing strip > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults.
 - Swing strip > "Attach to cast bar" off (or /swc attach): without a position of its own yet, the strip now stays where it is under the cast bar instead of jumping below the screen centre; a position you set before is still used. "Reset all" says in its tooltip that Appearance (style, accent colour) is kept.
 - Fix: "Open" under Options > AddOns > SwingCast no longer closes the game's options; the SwingCast window opens on top of them. Closing them from the addon could taint the game's panels (blocked actions).
 - Fix: the spell icon could vanish from a running cast when you switched "Spell icon" or "Icon inside the bar" or left Edit Mode during the cast, if the game hid that cast's times.

@@ -43,6 +43,18 @@ local DEFAULTS = {
 }
 local WIDTH_MIN, WIDTH_MAX = 60, 600
 
+-- Ready-made looks of the swing strip (Ben, #13): each sets these keys, the player can fine-tune
+-- afterwards. Standard is the defaults; Detached also puts the strip on its own spot below the
+-- screen centre (db.pos nil).
+local PRESET_KEYS = { "width", "height", "fontSize", "swingText", "attach" }
+local PRESETS = {
+	{ key = "compact", label = "Compact", width = 200, height = 3, fontSize = 10, swingText = false, attach = true },
+	{ key = "standard", label = "Standard", width = DEFAULTS.width, height = DEFAULTS.height,
+		fontSize = DEFAULTS.fontSize, swingText = DEFAULTS.swingText, attach = DEFAULTS.attach },
+	{ key = "large", label = "Large", width = 260, height = 12, fontSize = 14, swingText = true, attach = true },
+	{ key = "detached", label = "Detached", width = 300, height = 8, fontSize = 12, swingText = true, attach = false },
+}
+
 -- Colours as { r, g, b }, kept in db.colors and changed in the options window.
 local DEFAULT_COLORS = {
 	swing = { 0.85, 0.85, 0.85 },   -- swing strip
@@ -453,6 +465,21 @@ local function castBarUsable()
 	return true
 end
 
+-- How far the cast bar reaches below its bar: its text box (the spell name) and Edit Mode's
+-- selection box hang about 12 px under it (editModeSelectionBottomOffset), at a higher strata
+-- than the strip. Measured from the game's frames (only read), in the strip's units; 0 if none.
+local function castBarDrop()
+	local bottom = castBar:GetBottom()
+	if not bottom then return 0 end
+	local low = bottom
+	local tb, sel = castBar.TextBorder, castBar.Selection
+	local b = tb and tb.GetBottom and tb:GetBottom()
+	if b and b < low then low = b end
+	b = sel and sel.GetBottom and sel:GetBottom()
+	if b and b < low then low = b end
+	return min(bottom - low, 40) * castBar:GetEffectiveScale() / UIParent:GetEffectiveScale()
+end
+
 local function layoutStrips()
 	if #strips == 0 then return end
 	local onCastBar = db.attach and castBarUsable()
@@ -471,6 +498,9 @@ local function layoutStrips()
 		placeMover()
 	end
 	local anchor, first = onCastBar and castBar or mover, true
+	-- attached: below the cast bar's text box and Edit Mode's box, never behind them (Ben, #13)
+	local drop = onCastBar and castBarDrop() or 0
+	local top = drop > 0 and -(drop + 6) or -4
 	local firstBar, lastBar
 	for i = 1, #strips do
 		local s = strips[i]
@@ -479,7 +509,7 @@ local function layoutStrips()
 		if stackAll or s.visible then
 			s.bar:ClearAllPoints()
 			local from = (first and not onCastBar) and "TOP" or "BOTTOM"
-			local gap = first and (onCastBar and -4 or 0) or -2
+			local gap = first and (onCastBar and top or 0) or -2
 			s.bar:SetPoint("TOPLEFT", anchor, from .. "LEFT", 0, gap)
 			s.bar:SetPoint("TOPRIGHT", anchor, from .. "RIGHT", 0, gap)
 			anchor, first = s.bar, false
@@ -610,6 +640,31 @@ local function checkCastBar()
 	if not ok and not hinted and #strips > 0 and loginTime and GetTime() - loginTime > 5 then
 		hinted = true
 		P("the standard cast bar is hidden or replaced by another addon, so the swing strip uses its own position. /swc unlock or Edit Mode to move it.")
+	end
+end
+
+-- The preset the current settings match, or nil (values of the player's own).
+local function currentPreset()
+	for _, p in ipairs(PRESETS) do
+		local same = true
+		for _, k in ipairs(PRESET_KEYS) do
+			if db[k] ~= p[k] then same = false end
+		end
+		if same then return p end
+	end
+end
+
+local function applyPreset(key)
+	for _, p in ipairs(PRESETS) do
+		if p.key == key then
+			for _, k in ipairs(PRESET_KEYS) do db[k] = p[k] end
+			if not p.attach then db.pos = nil end -- Detached: own spot below the screen centre
+			applyLook()
+			checkCastBar()
+			layoutStrips()
+			refreshOptions()
+			return p
+		end
 	end
 end
 
@@ -1081,11 +1136,21 @@ local function buildWindow()
 	check(sec, R, -8, "time", "Cast time", "Show the remaining cast time on the cast bar.")
 	check(sec, R, -32, "latency", "Latency zone", "Zone at the end of the cast bar: once the bar reaches it, the next spell can be pressed.")
 
-	sec = w:Section("swing", "Swing strip", 56, "sword")
+	sec = w:Section("swing", "Swing strip", 104, "sword")
 	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
 	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
 	check(sec, R, -8, "hideNative", "Hide built-in swing bars", "Hide the look of Forever's own swing timer bars while the strip is on.")
 	check(sec, R, -32, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
+	-- "Custom" is listed only while the settings match no preset
+	sec:Dropdown(L, -58, "Preset", 210, function()
+		local items = {}
+		for _, p in ipairs(PRESETS) do items[#items + 1] = { p.key, p.label } end
+		if not currentPreset() then items[#items + 1] = { "custom", "Custom" } end
+		return items
+	end, function() local p = currentPreset() return p and p.key or "custom" end,
+	function(v) applyPreset(v) end,
+		"Ready-made strip looks: Compact (thin, no seconds), Standard (the defaults), Large (taller, bigger font), Detached (own spot below the screen centre, wider). Sets width, height, font size, seconds and attach; fine-tune them afterwards.")
+	sec:Text(R, -62, "A preset sets width, height, font size, seconds and attach. Change any of them afterwards.", 200)
 
 	sec = w:Section("size", "Size and font", 96, "sliders")
 	slider(sec, L, -8, "height", "Strip height", 2, 20, 1, layoutStrips, "Height of the swing strip in pixels.")
@@ -1232,6 +1297,9 @@ SlashCmdList.SWINGCAST = function(msg)
 		db.height = clampInt(num, 2, 20)
 		layoutStrips()
 		P("swing strip height: " .. db.height)
+	elseif cmd == "preset" then
+		local p = arg and applyPreset(arg)
+		P(p and ("swing strip preset: " .. p.label) or "/swc preset compact|standard|large|detached")
 	elseif cmd == "test" then
 		startTest()
 	elseif cmd == "color" or cmd == "colour" then
@@ -1273,6 +1341,7 @@ SlashCmdList.SWINGCAST = function(msg)
 			print(format("  %s - %s (%s)", k, TOGGLES[k], db[k] and "on" or "off"))
 		end
 		print("  height <2-20> - swing strip height (" .. db.height .. ")")
+		print("  preset compact|standard|large|detached - ready-made swing strip look")
 		print("  unlock - drag the swing strip anywhere, lock - fix it again")
 		print("  width <" .. WIDTH_MIN .. "-" .. WIDTH_MAX .. "> - swing strip width at its own position (" .. db.width .. ")")
 		print("  position reset - swing strip back under the cast bar")

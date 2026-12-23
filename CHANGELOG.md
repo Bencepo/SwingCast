@@ -6,6 +6,7 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 
 ### New
 
+- Latency zone on the swing strip (CurseForge request): the end of the strip shows your latency, like the cast bar's zone, so you see how early you can start a cast before the swing. For hunters the ranged strip's zone also includes Auto Shot's wind-up: stop moving once the strip reaches it. Options > Swing strip > Latency zone or /swc swinglatency; on by default, in the latency zone colour.
 - Swing strip presets (Options > Swing strip > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults.
 - Edit Mode: a click on the strip's mover opens its panel with the Preset choice above width and height. The panel and Options > Swing strip > Preset always show the same preset ("Custom" when your values match none).
 - Edit Mode (BencepoUI 27): the strip's mover now looks and works like the other Bencepo addons': with Snap on it snaps to Edit Mode's grid and to other frames, and a click on it opens a small panel with the strip width and height.

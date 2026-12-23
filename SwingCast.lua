@@ -280,11 +280,14 @@ applyIcon = function()
 		icon:SetSize(h + 6, h + 6)
 		icon:SetPoint("RIGHT", castBar, "LEFT", -5, 0)
 	end
-	-- in Edit Mode the bar shows without a cast: show a placeholder icon there
-	if editModeOpen and not castEnd then
+	-- in Edit Mode the bar shows without a cast: show a placeholder icon there.
+	-- Asks the game, not castEnd: castEnd stays nil while a cast's times are secret.
+	local tex = castInfo()
+	local casting = issecret(tex) or tex ~= nil
+	if editModeOpen and not casting then
 		icon:SetTexture(134400)
 		icon:SetShown(db.icon)
-	elseif not castEnd then
+	elseif not casting then
 		icon:Hide()
 	else
 		icon:SetShown(db.icon)

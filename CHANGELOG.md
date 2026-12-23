@@ -7,6 +7,7 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 ### New
 
 - Swing strip presets (Options > Swing strip > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults.
+- Edit Mode: a click on the strip's mover opens its panel with the Preset choice above width and height. The panel and Options > Swing strip > Preset always show the same preset ("Custom" when your values match none).
 - Edit Mode (BencepoUI 27): the strip's mover now looks and works like the other Bencepo addons': with Snap on it snaps to Edit Mode's grid and to other frames, and a click on it opens a small panel with the strip width and height.
 - Swing strip unlocked with /swc unlock: with Edit Mode's Snap on (Esc > Edit Mode), it now also snaps when you drag it outside Edit Mode: to the grid when it is switched on, the screen's edges and centre lines, and other frames.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.

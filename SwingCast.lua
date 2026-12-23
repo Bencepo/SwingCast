@@ -5,7 +5,8 @@
 --   * spell icon inside the bar (or left of it)
 --   * remaining cast time on the bar
 --   * latency zone at the end of the bar (red: what the server still needs)
---   * the swing timer as a thin strip right under the bar
+--   * the swing timer as a thin strip right under the bar, with a latency zone at its end
+--     (hunters: plus Auto Shot's wind-up on the ranged strip)
 -- The swing strip runs on the game's PLAYER_SWING event: Forever reports each of your
 -- swings (main hand, off hand, ranged) with its duration and without secrecy, so the
 -- strip needs neither the combat log nor the built-in swing timer. It is tinted while an
@@ -33,6 +34,7 @@ local DEFAULTS = {
 	latency = true,    -- latency zone at the end of the cast bar
 	swing = true,      -- swing strip under the cast bar
 	swingText = true,  -- seconds to the next swing on the strip
+	swingLatency = true, -- latency zone at the end of the swing strip (#34)
 	height = 6,        -- height of a swing strip in pixels
 	showMinimap = true, -- minimap button
 	font = "FRIZQT",    -- font of the cast time and the swing seconds
@@ -41,6 +43,9 @@ local DEFAULTS = {
 	width = 200,        -- width of the swing strip at its own position
 }
 local WIDTH_MIN, WIDTH_MAX = 60, 600
+-- Auto Shot's wind-up (hunters): the shot fires this long after the ranged strip's zone starts,
+-- and moving in it delays the shot. Fixed, not scaled by haste (Ben to confirm in game, #34).
+local AUTO_SHOT_WINDUP = 0.5
 
 -- Ready-made looks of the swing strip (Ben, #13): each sets these keys, the player can fine-tune
 -- afterwards. Standard is the defaults; Detached also puts the strip on its own spot below the
@@ -64,13 +69,13 @@ local DEFAULT_COLORS = {
 	swing = { 0.85, 0.85, 0.85 },   -- swing strip
 	queued = { 1.00, 0.55, 0.10 },  -- Maul, Heroic Strike, Raptor Strike queued
 	cleave = { 0.25, 0.60, 1.00 },  -- Cleave queued
-	latency = { 1.00, 0.10, 0.10 }, -- latency zone on the cast bar
+	latency = { 1.00, 0.10, 0.10 }, -- latency zone on the cast bar and the swing strip
 }
 local COLOR_LABELS = {
 	{ "swing", "Swing strip colour", "Colour of the swing strip." },
 	{ "queued", "Queued swing colour", "Colour while Maul, Heroic Strike or Raptor Strike is queued." },
 	{ "cleave", "Cleave colour", "Colour while Cleave is queued (warriors)." },
-	{ "latency", "Latency zone colour", "Colour of the latency zone at the end of the cast bar." },
+	{ "latency", "Latency zone colour", "Colour of the latency zone at the end of the cast bar and the swing strip." },
 }
 
 -- Fonts that ship with every game client.
@@ -202,6 +207,15 @@ end
 local editModeOpen = false
 local lagChannel
 
+-- The player's latency in seconds (the larger of home and world); 0 if unknown or secret.
+local function latencySeconds()
+	local _, _, home, world = GetNetStats()
+	if issecret(home) or issecret(world) then return 0 end
+	if type(home) ~= "number" then home = 0 end
+	if type(world) ~= "number" then world = 0 end
+	return max(home, world) / 1000
+end
+
 local function castRefresh()
 	local tex, startMS, endMS, channel = castInfo()
 	if not tex then
@@ -220,8 +234,7 @@ local function castRefresh()
 	icon:SetShown(db.icon)
 
 	local dur = hasTimes and ((endMS - startMS) / 1000) or 0
-	local _, _, home, world = GetNetStats()
-	local lag = max(home or 0, world or 0) / 1000
+	local lag = latencySeconds()
 	if db.latency and dur > 0 and lag > 0 then
 		local w = castBar:GetWidth() * min(lag / dur, 1)
 		if lagChannel ~= channel then
@@ -796,6 +809,31 @@ local function setSeconds(s, secs)
 	s.hadText = true
 end
 
+-- Seconds at the end of a swing that are too late to act on (#34): the latency, and for a
+-- hunter's ranged strip also Auto Shot's wind-up (stop moving before it, or the shot waits).
+local function zoneFor(s)
+	if not db.swingLatency then return 0 end
+	local secs = latencySeconds()
+	if s.isRanged and playerClass == "HUNTER" then secs = secs + AUTO_SHOT_WINDUP end
+	return secs
+end
+
+-- The zone at the strip's right end: only resized when its width in pixels changes.
+local function setZone(s, secs, dur)
+	local w = 0
+	if secs and secs > 0 and dur and dur > 0 then
+		w = floor(s.bar:GetWidth() * min(secs / dur, 1) + 0.5)
+	end
+	if w == s.zoneW then return end
+	s.zoneW = w
+	if w > 0 then
+		s.lag:SetWidth(w)
+		s.lag:Show()
+	else
+		s.lag:Hide()
+	end
+end
+
 -- The strip draws its own swing times from PLAYER_SWING (no secret values involved).
 local function stripUpdate(s, now)
 	if testUntil then
@@ -804,9 +842,11 @@ local function stripUpdate(s, now)
 			s.bar:SetMinMaxValues(0, 1)
 			s.previewInit = true
 			s.liveDur = nil
+			s.previewZone = zoneFor(s)
 		end
 		s.bar:SetValue(f)
 		setSeconds(s, 2 - f * 2)
+		setZone(s, s.previewZone, 2)
 		return setStripVisible(s, true)
 	end
 	local dur = s.swingDur
@@ -817,6 +857,7 @@ local function stripUpdate(s, now)
 	end
 	s.bar:SetValue(dur - left)
 	setSeconds(s, left)
+	setZone(s, s.zoneSecs, dur)
 	return setStripVisible(s, true)
 end
 
@@ -922,19 +963,25 @@ local function makeStrip(isMainHand)
 	local text = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	text:SetPoint("RIGHT", bar, "RIGHT", -2, 0)
 
-	return { bar = bar, text = text, spark = spark, isMainHand = isMainHand, visible = false, hadText = false }
+	-- latency zone at the right end, over the fill (#34)
+	local lag = bar:CreateTexture(nil, "ARTWORK", nil, 7)
+	lag:SetPoint("TOPRIGHT", bar, "TOPRIGHT")
+	lag:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
+	lag:Hide()
+
+	return { bar = bar, text = text, spark = spark, lag = lag, isMainHand = isMainHand, visible = false,
+		hadText = false, zoneW = 0 }
 end
 
 -- Font and colours, applied again whenever a setting changes.
 applyLook = function()
 	local path = fontPath()
 	if timeText then timeText:SetFont(path, db.fontSize, "OUTLINE") end
-	if lagTex then
-		local r, g, b = color("latency")
-		lagTex:SetColorTexture(r, g, b, 0.45)
-	end
+	local lr, lg, lb = color("latency")
+	if lagTex then lagTex:SetColorTexture(lr, lg, lb, 0.45) end
 	for _, s in ipairs(strips) do
 		s.text:SetFont(path, max(db.fontSize - 2, 7), "OUTLINE")
+		s.lag:SetColorTexture(lr, lg, lb, 0.45)
 	end
 	applyBarColors()
 end
@@ -951,6 +998,7 @@ local function onSwing(dur, kind)
 	if not dur then return end
 	local now = GetTime()
 	s.swingStart, s.swingDur, s.swingEnd, s.swingSpeed = now, dur, now + dur, speed
+	s.zoneSecs = zoneFor(s)
 	syncDriver()
 end
 
@@ -976,6 +1024,7 @@ local function setupSwing()
 	if #strips > 0 then return end
 	-- main hand, off hand, ranged; queued abilities tint only the main hand
 	strips[1], strips[2], strips[3] = makeStrip(true), makeStrip(false), makeStrip(false)
+	strips[3].isRanged = true
 	local e = Enum and Enum.PlayerSwingType
 	if e then
 		if e.MainHand then HAND_INDEX[e.MainHand] = 1 end
@@ -1078,6 +1127,11 @@ local function setToggle(key, value)
 		applyIcon()
 	elseif key == "latency" then
 		if castBar then castRefresh() end
+	elseif key == "swingLatency" then
+		for _, s in ipairs(strips) do
+			s.zoneSecs = zoneFor(s)
+			s.previewInit = false
+		end
 	elseif key == "showMinimap" then
 		applyMinimap()
 	end
@@ -1132,6 +1186,7 @@ local function buildWindow()
 	sec = w:Section("swing", "Swing strip", 104, "sword")
 	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
 	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
+	check(sec, R, -32, "swingLatency", "Latency zone", "Zone at the end of the swing strip: the time the game still needs. Hunters: the ranged strip's zone includes Auto Shot's wind-up, so stop moving once the strip reaches it.")
 	check(sec, R, -8, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
 	-- "Custom" shows while the settings match no preset (same list as the Edit Mode panel)
 	sec:Dropdown(L, -58, "Preset", 210, PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
@@ -1248,6 +1303,7 @@ local TOGGLES = {
 	{ "latency", "latency zone" },
 	{ "swing", "swing strip" },
 	{ "swingText", "swing seconds" },
+	{ "swingLatency", "latency zone on the swing strip" },
 	{ "attach", "swing strip attached to the cast bar" },
 }
 local KEY = {} -- lower-case command -> toggle, so /swc swingtext works too

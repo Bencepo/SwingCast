@@ -5,6 +5,7 @@
 - Fix: "Open" under Options > AddOns > SwingCast no longer closes the game's options; the SwingCast window opens on top of them. Closing them from the addon could taint the game's panels (blocked actions).
 - Fix: the spell icon could vanish from a running cast when you switched "Spell icon" or "Icon inside the bar" or left Edit Mode during the cast, if the game hid that cast's times.
 - Fix: the 8 s strip preview (right-click on the minimap button, /swc test) no longer stops at once when you close the settings window or lock the strip during it. Its chat line now says what it shows: every other swing in the queued colour.
+- Fix: opening Edit Mode while the strip was unlocked with /swc unlock or "Move strip" showed the green unlock frame and its label under Edit Mode's mover, the two labels on top of each other. Edit Mode now takes over alone; afterwards the strip is locked, as before.
 - The logo in the game (header of the windows) is round now, without the dark square corners, so it fits every background colour.
 - Shared settings window (BencepoUI 20): simpler and faster code, no visible change.
 - Shared settings window (BencepoUI 21): the colour boxes of the window look (background and accent colour) open a small colour picker in the addon's look, with 16 presets and a hex field, instead of the game's. The prompt to reload after a style or accent change is a small window in the same look.

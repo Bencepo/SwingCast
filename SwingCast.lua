@@ -616,6 +616,9 @@ end
 local function onEditModeEnter()
 	editModeOpen = true
 	applyIcon()
+	-- Edit Mode's mover takes over from /swc unlock: no second overlay and label under it
+	-- (the strip was locked after Edit Mode before too)
+	if unlocked == "manual" then lock() end
 	unlock("editmode")
 end
 

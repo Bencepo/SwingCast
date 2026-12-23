@@ -551,19 +551,15 @@ local function unlock(how)
 	if how == "manual" then detach() end
 	unlocked = how
 	layoutStrips()
-	mover:EnableMouse(true)
-	if how == "editmode" then
-		-- the look of Edit Mode's own frames: blue, with the name
-		mover:SetBackdropColor(0.25, 0.55, 1, 0.3)
-		mover:SetBackdropBorderColor(0.35, 0.65, 1, 1)
-		moverLabel:SetText("SwingCast")
-	else
+	-- in Edit Mode BencepoUI's mover lies over the strip (hookEditMode)
+	if how == "manual" then
+		mover:EnableMouse(true)
 		mover:SetBackdropColor(0.25, 0.75, 0.25, 0.35)
 		mover:SetBackdropBorderColor(0.25, 0.75, 0.25, 1)
 		moverLabel:SetText("SwingCast: drag to move, right-click to lock")
+		moverLabel:Show()
 		P("swing strip unlocked: drag it, right-click it or /swc lock to lock.")
 	end
-	moverLabel:Show()
 	updatePreview()
 	refreshOptions()
 end
@@ -574,6 +570,8 @@ mover:SetScript("OnDragStart", function(self)
 end)
 mover:SetScript("OnDragStop", function(self)
 	self:StopMovingOrSizing()
+	-- with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other frames)
+	LibStub("BencepoUI-1.0"):Snap(self)
 	db.pos = { "TOPLEFT", "BOTTOMLEFT", self:GetLeft(), self:GetTop() }
 	placeMover()
 end)
@@ -623,15 +621,35 @@ local function onEditModeExit()
 	checkCastBar()
 end
 
--- The game's Edit Mode: the strip shows up there and can be dragged like the game's frames.
+-- The game's Edit Mode: the strip shows up there and moves like the game's frames, with Snap,
+-- and its width and height on a click (BencepoUI's UI:EditMode). Attached to the cast bar it
+-- stays there until it is actually dragged.
 local function hookEditMode()
-	if EventRegistry and EventRegistry.RegisterCallback then
-		EventRegistry:RegisterCallback("EditMode.Enter", onEditModeEnter, mover)
-		EventRegistry:RegisterCallback("EditMode.Exit", onEditModeExit, mover)
-	elseif EditModeManagerFrame then
-		hooksecurefunc(EditModeManagerFrame, "EnterEditMode", onEditModeEnter)
-		hooksecurefunc(EditModeManagerFrame, "ExitEditMode", onEditModeExit)
+	local UI = LibStub("BencepoUI-1.0")
+	local function size(label, key, minV, maxV, step, tip)
+		return { label, minV, maxV, step, function() return db[key] end,
+			function(v) db[key] = v; layoutStrips(); refreshOptions() end, nil, tip }
 	end
+	UI:EditMode(mover, {
+		addon = ADDON,
+		theme = UI:ApplyStyle({ accent = Look.accent }, db.style),
+		onEnter = function()
+			onEditModeEnter()
+			return #strips > 0 -- no swing timer found: nothing to place
+		end,
+		onExit = onEditModeExit,
+		onDragStart = detach,
+		onMoved = function(f)
+			db.pos = { "TOPLEFT", "BOTTOMLEFT", f:GetLeft(), f:GetTop() }
+			placeMover()
+			refreshOptions()
+		end,
+		sliders = {
+			size("Strip width (own position)", "width", WIDTH_MIN, WIDTH_MAX, 5,
+				"Width of the strip at its own position. Under the cast bar it takes the cast bar's width."),
+			size("Strip height", "height", 2, 20, 1, "Height of the swing strip in pixels."),
+		},
+	})
 end
 
 local failed

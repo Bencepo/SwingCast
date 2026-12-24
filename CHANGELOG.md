@@ -12,7 +12,7 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 - When this addon causes a Lua error, a small message says so once per error and session (never in combat); a click opens the report.
 - What's new: after an update, once per version, a window lists the changes of that version. Switch "Show after an update" in it; the round sparkle button in the settings header opens it any time.
 - Share settings: Export gives your settings as one line of text, Import takes such a line and shows each change ("setting: now -> new") before anything is applied. Window positions, histories and records are not part of it.
-- Shared toolkit updated to BencepoUI 33.
+- Shared toolkit updated to BencepoUI 34.
 - Latency zone on the swing strip (CurseForge request): the end of the strip shows your latency, like the cast bar's zone, so you see how early you can start a cast before the swing. For hunters the ranged strip's zone also includes Auto Shot's wind-up: stop moving once the strip reaches it. Options > Swing strip > Latency zone or /swc swinglatency; on by default, in the latency zone colour.
 - Swing strip latency zone: the shot's wind-up on the ranged strip now gets shorter with ranged haste (0.5 s at base speed, for example about 0.45 s with 10 % haste), and wands get it too. Thrown weapons show the latency only.
 - Swing strip presets (Options > Swing strip > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults.

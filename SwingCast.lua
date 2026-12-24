@@ -15,7 +15,7 @@
 --
 -- /swc  opens the options window (/swc help lists the settings).
 
-local ADDON = ...
+local ADDON, ns = ...
 local pairs, ipairs, type, tonumber = pairs, ipairs, type, tonumber
 local floor, max, min, huge = math.floor, math.max, math.min, math.huge
 local format = string.format
@@ -1198,8 +1198,15 @@ local function buildWindow()
 		width = 500, height = 400, theme = THEME, accent = Look.accent, db = db, posKey = "optPos", bugUrl = BUG_URL,
 		onShow = function() optionsShown = true; updatePreview() end,
 		onHide = function() optionsShown = false; updatePreview() end,
+		tabs = true, site = "https://bencepo.github.io/swingcast/",
 	})
 	local w = win
+	-- tabs (BencepoUI 33), in this order; the sections below pick theirs with w:Tab(key)
+	for _, t in ipairs({ { "bars", "Bars", "bar" }, { "size", "Size", "sliders" }, { "colours", "Colours", "droplet" },
+		{ "general", "General", "gear" }, { "look", "Look", "palette" } }) do
+		w:Tab(t[1], t[2], t[3])
+	end
+	w:Tab("bars")
 	local L, R = 16, 262
 	local function check(sec, x, y, key, label, tip)
 		sec:Check(x, y, label, tip, function() return db[key] end, function(v) setToggle(key, v and true or false) end)
@@ -1237,6 +1244,7 @@ local function buildWindow()
 		applyPreset, PRESET_TIP, "Custom")
 	sec:Text(R, -62, "A preset sets width, height, font size, seconds and attach. Change any of them afterwards.", 200)
 
+	w:Tab("size")
 	sec = w:Section("size", "Size and font", 96, "sliders")
 	slider(sec, L, -8, "height", "Strip height", 2, 20, 1, layoutStrips, "Height of the swing strip in pixels.")
 	slider(sec, R, -8, "width", "Strip width (own position)", WIDTH_MIN, WIDTH_MAX, 5, layoutStrips,
@@ -1249,6 +1257,7 @@ local function buildWindow()
 
 	-- each colour is a bar with its name inside, in dark or light text depending on the colour
 	local swatchRows = math.ceil(#COLOR_LABELS / 2) * 28
+	w:Tab("colours")
 	sec = w:Section("colours", "Colours", 8 + swatchRows + 32, "droplet")
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
@@ -1271,9 +1280,11 @@ local function buildWindow()
 	sec:Button("Default colours", 140, resetColors, "Set all colours back to the defaults.")
 		:SetPoint("TOPLEFT", L, -8 - swatchRows)
 
+	w:Tab("general")
 	sec = w:Section("general", "General", 32, "gear")
 	check(sec, L, -8, "showMinimap", "Minimap button", "Show the SwingCast button at the minimap.")
 
+	w:Tab("look")
 	sec = w:Section("style", "Appearance", 56, "palette")
 	local function style() return db.style or "logo" end
 	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(true), style, function(v)
@@ -1283,6 +1294,7 @@ local function buildWindow()
 	end, "Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 200)
 	sec:WindowLook(UI:Look(db), nil, true)
+	w:Footer()
 
 	refreshWindow = function() win:Refresh() end
 end
@@ -1360,6 +1372,7 @@ SlashCmdList.SWINGCAST = function(msg)
 	if not db then return end
 	local cmd, arg = strtrim(msg or ""):lower():match("^(%S*)%s*(.-)$")
 	if arg == "" then arg = nil end
+	LibStub("BencepoUI-1.0"):Trail(ADDON, "/swc " .. (msg or ""))
 	local num = tonumber(arg)
 	local toggle = KEY[cmd or ""]
 	if toggle then
@@ -1459,6 +1472,21 @@ loader:SetScript("OnEvent", function(self, event, name)
 		end
 		registerSettings()
 		registerMinimap()
+		-- Report a bug, What's new and settings strings (BencepoUI 33): every option, no position
+		local UI = LibStub("BencepoUI-1.0")
+		local share = { "look", "colors" }
+		for k in pairs(DEFAULTS) do share[#share + 1] = k end
+		UI:Register(ADDON, { sv = db, bugUrl = BUG_URL, site = "https://bencepo.github.io/swingcast/", whatsNew = ns.WhatsNew,
+			theme = function() return win and win.T or UI:ApplyStyle({ accent = Look.accent }, db.style, UI:Look(db)) end,
+			share = { version = 1, db = function() return db end, defaults = DEFAULTS,
+				keys = function()
+					local list = {}
+					for _, k in ipairs(share) do
+						if not k:lower():find("pos") and not k:lower():find("point") then list[#list + 1] = k end
+					end
+					table.sort(list)
+					return list
+				end } })
 	elseif event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
 		loginTime = GetTime()

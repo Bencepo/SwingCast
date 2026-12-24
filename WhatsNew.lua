@@ -4,6 +4,7 @@ local _, ns = ...
 ns.WhatsNew = {
 	{ "p", "SwingCast 2.0: a new look for the cast bar, the swing strip and the settings window, strip presets, Edit Mode with snapping, colours and a window look of your own, and fixes for taint, the strip's place under the cast bar and the preview." },
 	{ "h", "New" },
+	{ 1, "Latency zone: uses world latency, which is what delays casts and swings, instead of the larger of home and world (#36). Home latency only when world latency is unknown." },
 	{ 1, "Settings in tabs (BencepoUI 33): Bars, Size, Colours, General and Look. A centred header with the logo next to the name, What's new, Report a bug and Website as round buttons, and Export and Import at the bottom. Sections inside a tab are always open; the window opens on the tab you used last; a tab taller than the screen scrolls." },
 	{ 1, "Report a bug (round bug button in the settings header): a window with the link for a new issue and a report to copy: version, game client, language, the errors this addon caught (with how often) and its last steps. \"Clear errors\" empties the list." },
 	{ 1, "When this addon causes a Lua error, a small message says so once per error and session (never in combat); a click opens the report." },
@@ -55,4 +56,4 @@ ns.WhatsNew = {
 	{ 1, "Fix: opening Edit Mode while the strip was unlocked with /swc unlock or \"Move strip\" showed the green unlock frame and its label under Edit Mode's mover, the two labels on top of each other. Edit Mode now takes over alone; afterwards the strip is locked, as before." },
 	{ 1, "The \"Hide built-in swing bars\" option (/swc hidenative) is gone: SwingCast no longer changes the game's own swing timer bars (writing to the game's frames risks taint). SwingCast does not need the game's \"Swing Timer\" option; if you switched it on, switch it off again (Esc > Options, search \"Swing Timer\"), or you see two swing timers." },
 }
-ns.WhatsNewSum = "0c9637a5"
+ns.WhatsNewSum = "a62e7401"

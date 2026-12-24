@@ -6,6 +6,7 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 
 ### New
 
+- Latency zone: uses world latency, which is what delays casts and swings, instead of the larger of home and world (#36). Home latency only when world latency is unknown.
 - Settings in tabs (BencepoUI 33): Bars, Size, Colours, General and Look. A centred header with the logo next to the name, What's new, Report a bug and Website as round buttons, and Export and Import at the bottom. Sections inside a tab are always open; the window opens on the tab you used last; a tab taller than the screen scrolls.
 - Report a bug (round bug button in the settings header): a window with the link for a new issue and a report to copy: version, game client, language, the errors this addon caught (with how often) and its last steps. "Clear errors" empties the list.
 - When this addon causes a Lua error, a small message says so once per error and session (never in combat); a click opens the report.

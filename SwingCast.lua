@@ -208,13 +208,14 @@ end
 local editModeOpen = false
 local lagChannel
 
--- The player's latency in seconds (the larger of home and world); 0 if unknown or secret.
+-- The player's latency in seconds: world latency, which is what delays casts and swings (#36);
+-- home latency only when world is unknown. 0 if unknown or secret.
 local function latencySeconds()
 	local _, _, home, world = GetNetStats()
 	if issecret(home) or issecret(world) then return 0 end
-	if type(home) ~= "number" then home = 0 end
-	if type(world) ~= "number" then world = 0 end
-	return max(home, world) / 1000
+	if type(world) == "number" and world > 0 then return world / 1000 end
+	if type(home) == "number" and home > 0 then return home / 1000 end
+	return 0
 end
 
 local function castRefresh()

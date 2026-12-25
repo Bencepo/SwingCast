@@ -494,12 +494,30 @@ moverLabel:SetPoint("BOTTOM", mover, "TOP", 0, 4)
 local unlocked -- nil, "manual" or "editmode"
 local optionsShown = false -- the options window is open: the strip shows a preview
 
+local Pos = ns.Pos
+-- Positions are applied for good only once the game's Edit Mode layout is in place
+-- (EDIT_MODE_LAYOUTS_UPDATED, or a few seconds after entering the world): before that the
+-- screen and the cast bar may not have their final place, so nothing is saved from them.
+local layoutReady = false
+
+-- The strip's own position as { point, point, x, y } on UIParent (Position.lua), from where
+-- the frame is now; used after every drag.
+local function savePos(f)
+	local p = Pos.From(f:GetLeft(), f:GetRight(), f:GetBottom(), f:GetTop(), UIParent:GetWidth(), UIParent:GetHeight())
+	if p then db.pos = p end
+	return p
+end
+
 local function placeMover()
 	mover:ClearAllPoints()
 	local p = db.pos
-	if type(p) == "table" and p[1] then
+	if Pos.Valid(p) then
 		mover:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+		-- a save from before 2.0 (top left from the bottom left): saved anew from the nearest
+		-- point once the screen has its final size, so it no longer shifts with it
+		if layoutReady and Pos.Old(p) and mover:GetLeft() then savePos(mover) end
 	else
+		db.pos = nil
 		mover:SetPoint("CENTER", UIParent, "CENTER", 0, -180)
 	end
 end
@@ -551,21 +569,29 @@ local onCastPos = false -- the last layout put it on its last spot under the cas
 
 -- Remembers where the strip sits under the cast bar (screen units, like db.pos), for the next
 -- login: left, top and width of the top strip.
+-- Saved as { point, point, x, y, width } (Position.lua), only once the layout is ready: a cast bar
+-- read earlier may still be at a spot the game moves it away from.
 local function saveCastPos(gap)
+	if not layoutReady then return end
 	local left, bottom, width = castBar:GetLeft(), castBar:GetBottom(), castBar:GetWidth()
 	if not (left and bottom and width) then return end
 	local k = castBar:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	local cp = type(db.castPos) == "table" and db.castPos or {}
-	cp[1], cp[2], cp[3] = left * k, bottom * k + gap, width * k
-	db.castPos = cp
+	local l, t, w = left * k, bottom * k + gap, width * k
+	local p = Pos.From(l, l + w, t - db.height, t, UIParent:GetWidth(), UIParent:GetHeight())
+	if not p then return end
+	-- the strip's top left from that point: the cast bar's own point would shift the strip by
+	-- its height; Pos.From measured the centre, so go back to the top left edge
+	local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+	local px = p[1]:find("LEFT") and 0 or p[1]:find("RIGHT") and W or W / 2
+	local py = p[1]:find("TOP") and H or p[1]:find("BOTTOM") and 0 or H / 2
+	db.castPos = { p[1], p[1], floor((l - px) * 10 + 0.5) / 10, floor((t - py) * 10 + 0.5) / 10, floor(w * 10 + 0.5) / 10 }
 end
 
 local function layoutStrips()
 	if #strips == 0 then return end
 	local onCastBar = db.attach and castBarUsable()
-	local cp = db.castPos
-	local useCastPos = db.attach and not onCastBar and castBarWaiting()
-		and type(cp) == "table" and type(cp[1]) == "number" and type(cp[2]) == "number" and type(cp[3]) == "number"
+	local cpPos, cpWidth = Pos.Cast(db.castPos)
+	local useCastPos = db.attach and not onCastBar and castBarWaiting() and cpPos ~= nil
 	onCastBarNow, onCastPos = onCastBar, useCastPos
 	local showAll = testUntil ~= nil or unlocked ~= nil
 	local activeCount = 0
@@ -578,9 +604,10 @@ local function layoutStrips()
 	local count = stackAll and #strips or activeCount
 
 	if useCastPos then
-		mover:SetSize(clampInt(cp[3] + 0.5, WIDTH_MIN, WIDTH_MAX), count * db.height + (count - 1) * 2)
+		mover:SetSize(clampInt(cpWidth + 0.5, WIDTH_MIN, WIDTH_MAX), count * db.height + (count - 1) * 2)
 		mover:ClearAllPoints()
-		mover:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", cp[1], cp[2])
+		-- the strip's top left at the saved spot (the old form is TOPLEFT from BOTTOMLEFT already)
+		mover:SetPoint("TOPLEFT", UIParent, cpPos[2], cpPos[3], cpPos[4])
 	elseif not onCastBar then
 		mover:SetSize(db.width, count * db.height + (count - 1) * 2)
 		placeMover()
@@ -660,7 +687,13 @@ local function detach()
 	local b = strips[1] and strips[1].bar
 	if (castBarUsable() or onCastPos) and b and b:GetLeft() then
 		db.width = clampInt(b:GetWidth() + 0.5, WIDTH_MIN, WIDTH_MAX)
-		db.pos = { "TOPLEFT", "BOTTOMLEFT", b:GetLeft(), b:GetTop() }
+		-- the rect the strip will have at its own spot: its top left now, the width just set and
+		-- the stack's height (the mover lies over the strips while they are on the cast bar)
+		local l, t = b:GetLeft(), b:GetTop()
+		local h = mover:GetHeight()
+		if not h or h < db.height then h = db.height end
+		local p = Pos.From(l, l + db.width, t - h, t, UIParent:GetWidth(), UIParent:GetHeight())
+		if p then db.pos = p end
 	end
 	db.attach = false
 	layoutStrips()
@@ -712,7 +745,7 @@ mover:SetScript("OnDragStop", function(self)
 	self:StopMovingOrSizing()
 	-- with Edit Mode's Snap on it snaps like in Edit Mode (grid, screen, other frames)
 	LibStub("BencepoUI-1.0"):Snap(self)
-	db.pos = { "TOPLEFT", "BOTTOMLEFT", self:GetLeft(), self:GetTop() }
+	savePos(self)
 	placeMover()
 end)
 mover:SetScript("OnMouseUp", function(_, button)
@@ -747,6 +780,55 @@ local function checkCastBar()
 		hinted = true
 		P("the standard cast bar is hidden or replaced by another addon, so the swing strip uses its own position. /swc unlock or Edit Mode to move it.")
 	end
+end
+
+-- The game's Edit Mode layout is in place: positions are final from now on, the strip is laid
+-- out again (on the cast bar, at the spot under it or at its own spot) and once more a second
+-- later, in case the game moves the cast bar right after its layout.
+local function markReady()
+	if not db then return end
+	local first = not layoutReady
+	layoutReady = true
+	if db.attach then checkCastBar() else layoutStrips() end
+	if first then C_Timer.After(1, checkCastBar) end
+end
+
+-- The game moved its cast bar (Edit Mode layout, its first show, a drag in Edit Mode): the strip
+-- follows its anchor anyway; this lays it out again (one frame later, once per frame) so the
+-- spot under the cast bar is saved anew and a strip waiting at the old spot moves onto it.
+local castMoveQueued = false
+local function onCastBarMoved()
+	if castMoveQueued then return end
+	castMoveQueued = true
+	C_Timer.After(0, function()
+		castMoveQueued = false
+		if db and db.attach then layoutStrips() end
+	end)
+end
+
+-- /swc debug pos: what is saved and where the strip is anchored now.
+local function anchorText(f)
+	if not f or f:GetNumPoints() == 0 then return "no anchor" end
+	local pt, rel, relPt, x, y = f:GetPoint(1)
+	local name = rel == UIParent and "UIParent" or rel == castBar and "cast bar" or rel == mover and "own frame"
+		or (rel and rel.GetName and rel:GetName()) or (rel and "strip/other frame") or "screen"
+	local l, t = f:GetLeft(), f:GetTop()
+	return format("%s on %s %s %.1f, %.1f (top left %s, %s)", pt, name, relPt or "?", x or 0, y or 0,
+		l and format("%.1f", l) or "?", t and format("%.1f", t) or "?")
+end
+local function debugPos()
+	local cpPos, cpWidth, cpOld = Pos.Cast(db.castPos)
+	P(format("position: attach %s, layout ready %s, %s", tostring(db.attach), tostring(layoutReady),
+		onCastBarNow and "on the cast bar" or onCastPos and "waiting at its spot under the cast bar" or "at its own spot"))
+	print("  saved own spot (db.pos): " .. Pos.Text(db.pos) .. (Pos.Old(db.pos) and " (old form)" or ""))
+	print("  saved spot under the cast bar (db.castPos): " .. (cpPos and (Pos.Text(cpPos) .. format(", width %.1f", cpWidth)
+		.. (cpOld and " (old form)" or "")) or "none"))
+	print("  strip: " .. anchorText(strips[1] and strips[1].bar))
+	print("  own frame: " .. anchorText(mover))
+	if castBar then
+		print(format("  cast bar: %s, usable %s, waiting %s", anchorText(castBar), tostring(castBarUsable()), tostring(castBarWaiting())))
+	end
+	print(format("  screen: %.0f x %.0f, scale %.3f", UIParent:GetWidth(), UIParent:GetHeight(), UIParent:GetEffectiveScale()))
 end
 
 -- The preset the current settings match, or nil (values of the player's own).
@@ -809,7 +891,7 @@ local function hookEditMode()
 		onExit = onEditModeExit,
 		onDragStart = detach,
 		onMoved = function(f)
-			db.pos = { "TOPLEFT", "BOTTOMLEFT", f:GetLeft(), f:GetTop() }
+			savePos(f)
 			placeMover()
 			refreshOptions()
 		end,
@@ -1398,6 +1480,8 @@ SlashCmdList.SWINGCAST = function(msg)
 		db.width = clampInt(num, WIDTH_MIN, WIDTH_MAX)
 		layoutStrips()
 		P("swing strip width: " .. db.width .. (db.attach and " (used once the strip has its own position)" or ""))
+	elseif cmd == "debug" and arg == "pos" then
+		debugPos()
 	elseif cmd == "position" and arg == "reset" then
 		resetPosition()
 		P("swing strip back under the cast bar.")
@@ -1452,6 +1536,7 @@ SlashCmdList.SWINGCAST = function(msg)
 		print("  unlock - drag the swing strip anywhere, lock - fix it again")
 		print("  width <" .. WIDTH_MIN .. "-" .. WIDTH_MAX .. "> - swing strip width at its own position (" .. db.width .. ")")
 		print("  position reset - swing strip back under the cast bar")
+		print("  debug pos - the saved position and where the strip is anchored")
 		print("  test - 8 s preview of the swing strip")
 		print("  color swing|queued|cleave|latency - pick a colour, color reset - default colours")
 		print("  font <7-20> - font size")
@@ -1467,6 +1552,8 @@ local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:RegisterEvent("PLAYER_ENTERING_WORLD")
+loader:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
+loader:RegisterEvent("PLAYER_LOGOUT")
 loader:SetScript("OnEvent", function(self, event, name)
 	if event == "ADDON_LOADED" and name == ADDON then
 		SwingCastDB = SwingCastDB or {}
@@ -1500,12 +1587,23 @@ loader:SetScript("OnEvent", function(self, event, name)
 		self:UnregisterEvent("PLAYER_LOGIN")
 		loginTime = GetTime()
 		setupCastBar()
-		if castBar then castBar:HookScript("OnShow", onCastBarShow) end
+		if castBar then
+			castBar:HookScript("OnShow", onCastBarShow)
+			hooksecurefunc(castBar, "SetPoint", onCastBarMoved)
+		end
 		hookEditMode()
 		setupSwing()
 		-- Check cast bar layout again once Edit Mode / other UI addons have finished placing frames.
 		C_Timer.After(6, checkCastBar)
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		checkCastBar()
+		-- clients without Edit Mode layouts (or a late event): ready a few seconds later anyway
+		if not layoutReady then C_Timer.After(3, markReady) end
+	elseif event == "EDIT_MODE_LAYOUTS_UPDATED" then
+		-- the game applies the layout right after this event: lay out once it has
+		C_Timer.After(0.2, markReady)
+	elseif event == "PLAYER_LOGOUT" then
+		-- the spot under the cast bar as it is now, for the strip's wait after the next login
+		if db and db.attach and onCastBarNow and castBar and layoutReady then layoutStrips() end
 	end
 end)

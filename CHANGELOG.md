@@ -53,6 +53,7 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 
 ### Fixes
 
+- The swing strip keeps its place after logging in (reported on CurseForge). Its own spot and its spot under the cast bar are now saved from the nearest screen point (centre, edge or corner), so a centred strip stays centred when the screen size or UI scale is different at login; they are applied once the game has placed its frames (Edit Mode layout) and again when the game moves the cast bar. /swc debug pos shows the saved position and where the strip is anchored.
 - Fix (CurseForge report): after login the swing strip could sit below the screen centre (or at an old position of its own) instead of under the cast bar, until your first cast. The game places its cast bar only when it first shows; until then the strip now waits at its last spot under the cast bar and moves onto the cast bar with the first cast. The chat hint "the standard cast bar is hidden or replaced" no longer shows for that.
 - Swing strip under the cast bar: it now starts below the cast bar's text box (the spell name) instead of 4 px under the bar, so Edit Mode's yellow Cast Bar box and the spell name no longer cover the top strip.
 - Swing strip > "Attach to cast bar" off (or /swc attach): without a position of its own yet, the strip now stays where it is under the cast bar instead of jumping below the screen centre; a position you set before is still used. "Reset all" says in its tooltip that Appearance (style, accent colour) is kept.

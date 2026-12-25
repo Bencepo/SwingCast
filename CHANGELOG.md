@@ -6,8 +6,9 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 
 ### New
 
+- Settings reorganised: Size and Colours are now the two pages of one tab, Strip look, with the Preset on top of the Size page; the Minimap button moved to Look > General, the General tab is gone.
 - Latency zone: uses world latency, which is what delays casts and swings, instead of the larger of home and world (#36). Home latency only when world latency is unknown.
-- Settings in tabs (BencepoUI 33): Bars, Size, Colours, General and Look. A centred header with the logo next to the name, What's new, Report a bug and Website as round buttons, and Export and Import at the bottom. Sections inside a tab are always open; the window opens on the tab you used last; a tab taller than the screen scrolls.
+- Settings in tabs (BencepoUI 33): Bars, Strip look and Look. A centred header with the logo next to the name, What's new, Report a bug and Website as round buttons, and Export and Import at the bottom. Sections inside a tab are always open; the window opens on the tab you used last; a tab taller than the screen scrolls.
 - Report a bug (round bug button in the settings header): a window with the link for a new issue and a report to copy: version, game client, language, the errors this addon caught (with how often) and its last steps. "Clear errors" empties the list.
 - When this addon causes a Lua error, a small message says so once per error and session (never in combat); a click opens the report.
 - What's new: after an update, once per version, a window lists the changes of that version. Switch "Show after an update" in it; the round sparkle button in the settings header opens it any time.
@@ -15,8 +16,8 @@ SwingCast 2.0: a new look for the cast bar, the swing strip and the settings win
 - Shared toolkit updated to BencepoUI 35: the round buttons in the settings header (What's new, Report a bug, Website) keep at least 14 px from the logo; with a long name they move closer to the edge and get a little smaller instead of touching it, the close button takes the same size.
 - Latency zone on the swing strip (CurseForge request): the end of the strip shows your latency, like the cast bar's zone, so you see how early you can start a cast before the swing. For hunters the ranged strip's zone also includes Auto Shot's wind-up: stop moving once the strip reaches it. Options > Swing strip > Latency zone or /swc swinglatency; on by default, in the latency zone colour.
 - Swing strip latency zone: the shot's wind-up on the ranged strip now gets shorter with ranged haste (0.5 s at base speed, for example about 0.45 s with 10 % haste), and wands get it too. Thrown weapons show the latency only.
-- Swing strip presets (Options > Swing strip > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults.
-- Edit Mode: a click on the strip's mover opens its panel with the Preset choice above width and height. The panel and Options > Swing strip > Preset always show the same preset ("Custom" when your values match none).
+- Swing strip presets (Strip look > Size > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults.
+- Edit Mode: a click on the strip's mover opens its panel with the Preset choice above width and height. The panel and Strip look > Size > Preset always show the same preset ("Custom" when your values match none).
 - Edit Mode (BencepoUI 27): the strip's mover now looks and works like the other Bencepo addons': with Snap on it snaps to Edit Mode's grid and to other frames, and a click on it opens a small panel with the strip width and height.
 - Swing strip unlocked with /swc unlock: with Edit Mode's Snap on (Esc > Edit Mode), it now also snaps when you drag it outside Edit Mode: to the grid when it is switched on, the screen's edges and centre lines, and other frames.
 - Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look.

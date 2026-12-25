@@ -1203,10 +1203,20 @@ local function buildWindow()
 	})
 	local w = win
 	-- tabs (BencepoUI 33), in this order; the sections below pick theirs with w:Tab(key)
-	for _, t in ipairs({ { "bars", "Bars", "bar" }, { "size", "Size", "sliders" }, { "colours", "Colours", "droplet" },
-		{ "general", "General", "gear" }, { "look", "Look", "palette" } }) do
+	-- menu audit (Dec 25): Size and Colours became the pages of "Strip look", General went (the
+	-- minimap switch is on Look); a saved tab of the old layout opens its new place
+	if db.uiTab == "size" or db.uiTab == "colours" then
+		if type(db.uiPage) ~= "table" then db.uiPage = {} end
+		db.uiPage.strip = db.uiTab
+		db.uiTab = "strip"
+	elseif db.uiTab == "general" then
+		db.uiTab = "look"
+	end
+	for _, t in ipairs({ { "bars", "Bars", "bar" }, { "strip", "Strip look", "sliders" }, { "look", "Look", "palette" } }) do
 		w:Tab(t[1], t[2], t[3])
 	end
+	local stripPages = w:Tab("strip"):SubTabs({ { "size", "Size", "sliders" }, { "colours", "Colours", "droplet" } })
+	w:Tab("bars")
 	w:Tab("bars")
 	local L, R = 16, 262
 	local function check(sec, x, y, key, label, tip)
@@ -1223,7 +1233,7 @@ local function buildWindow()
 		{ "move", "Move strip", function() if unlocked then lock() else unlock("manual") end end,
 			"Takes the strip off the cast bar so you can drag it anywhere. Click again or right-click the strip to lock. The game's Edit Mode moves it too." },
 		{ "target", "Default position", resetPosition, "Put the strip back under the cast bar." },
-		{ "reset", "Reset all", function() SlashCmdList.SWINGCAST("reset") end, "All settings except Appearance back to the defaults." },
+		{ "reset", "Reset all", function() SlashCmdList.SWINGCAST("reset") end, "All settings except the style and the window look back to the defaults." },
 	}, 54)
 	w:OnRefresh(function() tiles[1]:SetText(unlocked == "manual" and "Lock strip" or "Move strip") end)
 	top:Text(2, -64, "While this window is open the swing strip shows a preview. Open it with /swc menu.", 470)
@@ -1235,31 +1245,30 @@ local function buildWindow()
 	check(sec, R, -8, "time", "Cast time", "Show the remaining cast time on the cast bar.")
 	check(sec, R, -32, "latency", "Latency zone", "Zone at the end of the cast bar: once the bar reaches it, the next spell can be pressed.")
 
-	sec = w:Section("swing", "Swing strip", 104, "sword")
+	sec = w:Section("swing", "Swing strip", 56, "sword")
 	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
 	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
 	check(sec, R, -32, "swingLatency", "Latency zone", "Zone at the end of the swing strip: the time the game still needs. Auto Shot and wands: the ranged strip's zone includes the shot's wind-up, so stop moving once the strip reaches it.")
 	check(sec, R, -8, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
-	-- "Custom" shows while the settings match no preset (same list as the Edit Mode panel)
-	sec:Dropdown(L, -58, "Preset", 210, PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
-		applyPreset, PRESET_TIP, "Custom")
-	sec:Text(R, -62, "A preset sets width, height, font size, seconds and attach. Change any of them afterwards.", 200)
 
-	w:Tab("size")
-	sec = w:Section("size", "Size and font", 96, "sliders")
-	slider(sec, L, -8, "height", "Strip height", 2, 20, 1, layoutStrips, "Height of the swing strip in pixels.")
-	slider(sec, R, -8, "width", "Strip width (own position)", WIDTH_MIN, WIDTH_MAX, 5, layoutStrips,
+	-- Strip look > Size: the preset on top, the values it sets right under it
+	sec = stripPages.size:Section("size", "Size and font", 148, "sliders")
+	-- "Custom" shows while the settings match no preset (same list as the Edit Mode panel)
+	sec:Dropdown(L, -6, "Preset", 210, PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
+		applyPreset, PRESET_TIP, "Custom")
+	sec:Text(R, -10, "A preset sets width, height, font size, seconds and attach. Change any of them afterwards.", 200)
+	slider(sec, L, -60, "height", "Strip height", 2, 20, 1, layoutStrips, "Height of the swing strip in pixels.")
+	slider(sec, R, -60, "width", "Strip width (own position)", WIDTH_MIN, WIDTH_MAX, 5, layoutStrips,
 		"Width of the strip at its own position. Under the cast bar it takes the cast bar's width.")
-	slider(sec, L, -48, "fontSize", "Font size", 7, 20, 1, applyLook, "Size of the cast time. The swing seconds are 2 smaller.")
+	slider(sec, L, -100, "fontSize", "Font size", 7, 20, 1, applyLook, "Size of the cast time. The swing seconds are 2 smaller.")
 	local fontItems = {}
 	for _, f in ipairs(FONTS) do fontItems[#fontItems + 1] = { f.key, f.label } end
-	sec:Dropdown(R, -46, "Font", 210, fontItems, function() return db.font end,
+	sec:Dropdown(R, -98, "Font", 210, fontItems, function() return db.font end,
 		function(v) db.font = v; applyLook() end, "Font of the cast time and the swing seconds.")
 
 	-- each colour is a bar with its name inside, in dark or light text depending on the colour
 	local swatchRows = math.ceil(#COLOR_LABELS / 2) * 28
-	w:Tab("colours")
-	sec = w:Section("colours", "Colours", 8 + swatchRows + 32, "droplet")
+	sec = stripPages.colours:Section("colours", "Colours", 8 + swatchRows + 32, "droplet")
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
 		local sw
@@ -1281,12 +1290,8 @@ local function buildWindow()
 	sec:Button("Default colours", 140, resetColors, "Set all colours back to the defaults.")
 		:SetPoint("TOPLEFT", L, -8 - swatchRows)
 
-	w:Tab("general")
-	sec = w:Section("general", "General", 32, "gear")
-	check(sec, L, -8, "showMinimap", "Minimap button", "Show the SwingCast button at the minimap.")
-
 	w:Tab("look")
-	sec = w:Section("style", "Appearance", 56, "palette")
+	sec = w:Section("style", "Window", 56, "palette")
 	local function style() return db.style or "logo" end
 	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(true), style, function(v)
 		if v == style() then return end
@@ -1295,6 +1300,9 @@ local function buildWindow()
 	end, "Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface.")
 	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 200)
 	sec:WindowLook(UI:Look(db), nil, true)
+	-- the minimap switch sits here in every Bencepo addon (menu audit, Dec 25)
+	sec = w:Section("general", "General", 32, "gear")
+	check(sec, L, -8, "showMinimap", "Minimap button", "Show the SwingCast button at the minimap.")
 	w:Footer()
 
 	refreshWindow = function() win:Refresh() end

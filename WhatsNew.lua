@@ -4,8 +4,9 @@ local _, ns = ...
 ns.WhatsNew = {
 	{ "p", "SwingCast 2.0: a new look for the cast bar, the swing strip and the settings window, strip presets, Edit Mode with snapping, colours and a window look of your own, and fixes for taint, the strip's place under the cast bar and the preview." },
 	{ "h", "New" },
+	{ 1, "Settings reorganised: Size and Colours are now the two pages of one tab, Strip look, with the Preset on top of the Size page; the Minimap button moved to Look > General, the General tab is gone." },
 	{ 1, "Latency zone: uses world latency, which is what delays casts and swings, instead of the larger of home and world (#36). Home latency only when world latency is unknown." },
-	{ 1, "Settings in tabs (BencepoUI 33): Bars, Size, Colours, General and Look. A centred header with the logo next to the name, What's new, Report a bug and Website as round buttons, and Export and Import at the bottom. Sections inside a tab are always open; the window opens on the tab you used last; a tab taller than the screen scrolls." },
+	{ 1, "Settings in tabs (BencepoUI 33): Bars, Strip look and Look. A centred header with the logo next to the name, What's new, Report a bug and Website as round buttons, and Export and Import at the bottom. Sections inside a tab are always open; the window opens on the tab you used last; a tab taller than the screen scrolls." },
 	{ 1, "Report a bug (round bug button in the settings header): a window with the link for a new issue and a report to copy: version, game client, language, the errors this addon caught (with how often) and its last steps. \"Clear errors\" empties the list." },
 	{ 1, "When this addon causes a Lua error, a small message says so once per error and session (never in combat); a click opens the report." },
 	{ 1, "What's new: after an update, once per version, a window lists the changes of that version. Switch \"Show after an update\" in it; the round sparkle button in the settings header opens it any time." },
@@ -13,8 +14,8 @@ ns.WhatsNew = {
 	{ 1, "Shared toolkit updated to BencepoUI 35: the round buttons in the settings header (What's new, Report a bug, Website) keep at least 14 px from the logo; with a long name they move closer to the edge and get a little smaller instead of touching it, the close button takes the same size." },
 	{ 1, "Latency zone on the swing strip (CurseForge request): the end of the strip shows your latency, like the cast bar's zone, so you see how early you can start a cast before the swing. For hunters the ranged strip's zone also includes Auto Shot's wind-up: stop moving once the strip reaches it. Options > Swing strip > Latency zone or /swc swinglatency; on by default, in the latency zone colour." },
 	{ 1, "Swing strip latency zone: the shot's wind-up on the ranged strip now gets shorter with ranged haste (0.5 s at base speed, for example about 0.45 s with 10 % haste), and wands get it too. Thrown weapons show the latency only." },
-	{ 1, "Swing strip presets (Options > Swing strip > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults." },
-	{ 1, "Edit Mode: a click on the strip's mover opens its panel with the Preset choice above width and height. The panel and Options > Swing strip > Preset always show the same preset (\"Custom\" when your values match none)." },
+	{ 1, "Swing strip presets (Strip look > Size > Preset, /swc preset): Compact, Standard, Large and Detached set width, height, font size, seconds and attach in one go; fine-tune them afterwards. Standard is the defaults." },
+	{ 1, "Edit Mode: a click on the strip's mover opens its panel with the Preset choice above width and height. The panel and Strip look > Size > Preset always show the same preset (\"Custom\" when your values match none)." },
 	{ 1, "Edit Mode (BencepoUI 27): the strip's mover now looks and works like the other Bencepo addons': with Snap on it snaps to Edit Mode's grid and to other frames, and a click on it opens a small panel with the strip width and height." },
 	{ 1, "Swing strip unlocked with /swc unlock: with Edit Mode's Snap on (Esc > Edit Mode), it now also snaps when you drag it outside Edit Mode: to the grid when it is switched on, the screen's edges and centre lines, and other frames." },
 	{ 1, "Appearance > window look: background colour (applies at once) and an accent colour of your own (applies after a reload), with Reset look." },
@@ -56,4 +57,4 @@ ns.WhatsNew = {
 	{ 1, "Fix: opening Edit Mode while the strip was unlocked with /swc unlock or \"Move strip\" showed the green unlock frame and its label under Edit Mode's mover, the two labels on top of each other. Edit Mode now takes over alone; afterwards the strip is locked, as before." },
 	{ 1, "The \"Hide built-in swing bars\" option (/swc hidenative) is gone: SwingCast no longer changes the game's own swing timer bars (writing to the game's frames risks taint). SwingCast does not need the game's \"Swing Timer\" option; if you switched it on, switch it off again (Esc > Options, search \"Swing Timer\"), or you see two swing timers." },
 }
-ns.WhatsNewSum = "b551ca9d"
+ns.WhatsNewSum = "0f9f07f6"

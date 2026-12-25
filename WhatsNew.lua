@@ -47,6 +47,7 @@ ns.WhatsNew = {
 	{ 1, "Shared toolkit updated to BencepoUI 28 (auction house helpers for VendorFloor and TransmogSweep: centred tab text, the auction house window movable by its header); no visible change here." },
 	{ 1, "Code tidied up for 2.0 (shorter, same behaviour); no visible change." },
 	{ "h", "Fixes" },
+	{ 1, "The swing strip keeps its place after logging in (reported on CurseForge). Its own spot and its spot under the cast bar are now saved from the nearest screen point (centre, edge or corner), so a centred strip stays centred when the screen size or UI scale is different at login; they are applied once the game has placed its frames (Edit Mode layout) and again when the game moves the cast bar. /swc debug pos shows the saved position and where the strip is anchored." },
 	{ 1, "Fix (CurseForge report): after login the swing strip could sit below the screen centre (or at an old position of its own) instead of under the cast bar, until your first cast. The game places its cast bar only when it first shows; until then the strip now waits at its last spot under the cast bar and moves onto the cast bar with the first cast. The chat hint \"the standard cast bar is hidden or replaced\" no longer shows for that." },
 	{ 1, "Swing strip under the cast bar: it now starts below the cast bar's text box (the spell name) instead of 4 px under the bar, so Edit Mode's yellow Cast Bar box and the spell name no longer cover the top strip." },
 	{ 1, "Swing strip > \"Attach to cast bar\" off (or /swc attach): without a position of its own yet, the strip now stays where it is under the cast bar instead of jumping below the screen centre; a position you set before is still used. \"Reset all\" says in its tooltip that Appearance (style, accent colour) is kept." },
@@ -57,4 +58,4 @@ ns.WhatsNew = {
 	{ 1, "Fix: opening Edit Mode while the strip was unlocked with /swc unlock or \"Move strip\" showed the green unlock frame and its label under Edit Mode's mover, the two labels on top of each other. Edit Mode now takes over alone; afterwards the strip is locked, as before." },
 	{ 1, "The \"Hide built-in swing bars\" option (/swc hidenative) is gone: SwingCast no longer changes the game's own swing timer bars (writing to the game's frames risks taint). SwingCast does not need the game's \"Swing Timer\" option; if you switched it on, switch it off again (Esc > Options, search \"Swing Timer\"), or you see two swing timers." },
 }
-ns.WhatsNewSum = "0f9f07f6"
+ns.WhatsNewSum = "be00af42"

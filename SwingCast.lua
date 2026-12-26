@@ -1520,6 +1520,11 @@ SlashCmdList.SWINGCAST = function(msg)
 			win:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
 		end
 		db.colors = CopyTable(DEFAULT_COLORS)
+		-- the latency zones as after setToggle: the open window's preview reads them once
+		for _, s in ipairs(strips) do
+			s.zoneSecs = zoneFor(s)
+			s.previewInit = false
+		end
 		applyLook()
 		applyIcon()
 		layoutStrips()

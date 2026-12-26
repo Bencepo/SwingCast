@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Reset all: the latency zone shows in the strip preview again right away.
+
 ## 2.0.0
 
 SwingCast 2.0: a new look for the cast bar, the swing strip and the settings, a latency zone on the swing strip, strip presets, Edit Mode with snapping, and many fixes.

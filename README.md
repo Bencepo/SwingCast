@@ -10,7 +10,7 @@
 - **Latency zone.** At the end of the cast bar: once the bar reaches it, press the next spell. The swing strip has one too (Swing strip > Latency zone); with Auto Shot and wands the ranged strip's zone includes the shot's wind-up (0.5 s, shorter with ranged haste), so stop moving once the strip reaches it.
 - **Swing timer.** A thin strip under the cast bar with the seconds to the next swing. It follows your attack speed: forms, haste buffs and slows count, also mid-swing. The off-hand strip shows only with a weapon in the off hand.
 - **Queued swing.** Orange while Maul, Heroic Strike or Raptor Strike is queued, blue for Cleave.
-- **Your look.** Height, width, position, font, font size and colours.
+- **Your look.** Four strip presets (Compact, Standard, Large, Detached), height, width, position, font, font size and colours.
 
 ## How to use
 

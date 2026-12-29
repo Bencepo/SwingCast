@@ -1,8 +1,11 @@
 # Changelog
 
-## 2.0.1
+## Unreleased
 
 - German translation: on a German client the addon speaks German.
+
+## 2.0.1
+
 - Reset all: the latency zone shows in the strip preview again right away.
 - Settings window: Cancel in the colour picker no longer saves a colour, and imported looks keep working without a reload; the version shows only once.
 

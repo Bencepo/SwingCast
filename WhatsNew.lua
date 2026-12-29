@@ -2,7 +2,8 @@
 -- The "What's new" window of BencepoUI shows these lines once after an update.
 local _, ns = ...
 ns.WhatsNew = {
+	{ 1, "German translation: on a German client the addon speaks German." },
 	{ 1, "Reset all: the latency zone shows in the strip preview again right away." },
 	{ 1, "Settings window: Cancel in the colour picker no longer saves a colour, and imported looks keep working without a reload; the version shows only once." },
 }
-ns.WhatsNewSum = "9a0051fa"
+ns.WhatsNewSum = "48856921"

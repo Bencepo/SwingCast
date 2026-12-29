@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Title: SwingCast
 ## Notes: Adds to the standard cast bar: spell icon, cast time, latency zone, and your swing timer right under it, tinted while Maul, Heroic Strike, Cleave or Raptor Strike is queued. /swc
+## Notes-deDE: Erweitert den Standard-Zauberbalken: Zaubersymbol, Zauberzeit, Latenzzone und darunter dein Schlagtimer, eingefärbt, solange Zermalmen, Heldenhafter Stoß, Spalten oder Raptorstoß eingereiht ist. /swc
 ## Author: Bencepo
 ## Version: @project-version@
 ## X-Website: https://bencepo.github.io/swingcast/
@@ -16,6 +17,8 @@ Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 Libs\BencepoUI\BencepoUI.lua
+Locales.lua
+Locales.deDE.lua
 WhatsNew.lua
 Position.lua
 SwingCast.lua

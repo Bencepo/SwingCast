@@ -16,12 +16,13 @@
 -- /swc  opens the options window (/swc help lists the settings).
 
 local ADDON, ns = ...
+local L = ns.L
 local pairs, ipairs, type, tonumber = pairs, ipairs, type, tonumber
 local floor, max, min, huge = math.floor, math.max, math.min, math.huge
 local format = string.format
 local GetTime = GetTime
 local WHITE = "Interface\\Buttons\\WHITE8x8"
-local SWING_NOT_FOUND = "swing strip not ready yet, try again in a moment."
+local SWING_NOT_FOUND = L["swing strip not ready yet, try again in a moment."]
 
 local function clampInt(v, lo, hi)
 	return min(max(floor(v), lo), hi)
@@ -53,17 +54,15 @@ local SHOT_WINDUP = 0.5
 -- screen centre (db.pos nil).
 local PRESET_KEYS = { "width", "height", "fontSize", "swingText", "attach" }
 local PRESETS = {
-	{ key = "compact", label = "Compact", width = 200, height = 3, fontSize = 10, swingText = false, attach = true },
-	{ key = "standard", label = "Standard", width = DEFAULTS.width, height = DEFAULTS.height,
+	{ key = "compact", label = L["Compact"], width = 200, height = 3, fontSize = 10, swingText = false, attach = true },
+	{ key = "standard", label = L["Standard"], width = DEFAULTS.width, height = DEFAULTS.height,
 		fontSize = DEFAULTS.fontSize, swingText = DEFAULTS.swingText, attach = DEFAULTS.attach },
-	{ key = "large", label = "Large", width = 260, height = 12, fontSize = 14, swingText = true, attach = true },
-	{ key = "detached", label = "Detached", width = 300, height = 8, fontSize = 12, swingText = true, attach = false },
+	{ key = "large", label = L["Large"], width = 260, height = 12, fontSize = 14, swingText = true, attach = true },
+	{ key = "detached", label = L["Detached"], width = 300, height = 8, fontSize = 12, swingText = true, attach = false },
 }
 local PRESET_ITEMS = {} -- { key, label } for the dropdowns (options window, Edit Mode panel)
 for _, p in ipairs(PRESETS) do PRESET_ITEMS[#PRESET_ITEMS + 1] = { p.key, p.label } end
-local PRESET_TIP = "Ready-made strip looks: Compact (thin, no seconds), Standard (the defaults), Large (taller, "
-	.. "bigger font), Detached (own spot below the screen centre, wider). Sets width, height, font size, seconds "
-	.. "and attach; fine-tune them afterwards."
+local PRESET_TIP = L["Ready-made strip looks: Compact (thin, no seconds), Standard (the defaults), Large (taller, bigger font), Detached (own spot below the screen centre, wider). Sets width, height, font size, seconds and attach; fine-tune them afterwards."]
 
 -- Colours as { r, g, b }, kept in db.colors and changed in the options window.
 local DEFAULT_COLORS = {
@@ -73,15 +72,15 @@ local DEFAULT_COLORS = {
 	latency = { 1.00, 0.10, 0.10 }, -- latency zone on the cast bar and the swing strip
 }
 local COLOR_LABELS = {
-	{ "swing", "Swing strip colour", "Colour of the swing strip." },
-	{ "queued", "Queued swing colour", "Colour while Maul, Heroic Strike or Raptor Strike is queued." },
-	{ "cleave", "Cleave colour", "Colour while Cleave is queued (warriors)." },
-	{ "latency", "Latency zone colour", "Colour of the latency zone at the end of the cast bar and the swing strip." },
+	{ "swing", L["Swing strip colour"], L["Colour of the swing strip."] },
+	{ "queued", L["Queued swing colour"], L["Colour while Maul, Heroic Strike or Raptor Strike is queued."] },
+	{ "cleave", L["Cleave colour"], L["Colour while Cleave is queued (warriors)."] },
+	{ "latency", L["Latency zone colour"], L["Colour of the latency zone at the end of the cast bar and the swing strip."] },
 }
 
 -- Fonts that ship with every game client.
 local FONTS = {
-	{ key = "FRIZQT", label = "Friz Quadrata (game default)", path = "Fonts\\FRIZQT__.TTF" },
+	{ key = "FRIZQT", label = L["Friz Quadrata (game default)"], path = "Fonts\\FRIZQT__.TTF" },
 	{ key = "ARIALN", label = "Arial Narrow", path = "Fonts\\ARIALN.TTF" },
 	{ key = "MORPHEUS", label = "Morpheus", path = "Fonts\\MORPHEUS.TTF" },
 	{ key = "SKURRI", label = "Skurri", path = "Fonts\\SKURRI.TTF" },
@@ -333,7 +332,7 @@ local CAST_EVENTS = {
 local function setupCastBar()
 	castBar = PlayerCastingBarFrame or CastingBarFrame
 	if not castBar then
-		P("standard cast bar not found, cast bar parts are off.")
+		P(L["standard cast bar not found, cast bar parts are off."])
 		return
 	end
 
@@ -729,9 +728,9 @@ local function unlock(how)
 		mover:EnableMouse(true)
 		mover:SetBackdropColor(0.25, 0.75, 0.25, 0.35)
 		mover:SetBackdropBorderColor(0.25, 0.75, 0.25, 1)
-		moverLabel:SetText("SwingCast: drag to move, right-click to lock")
+		moverLabel:SetText(L["SwingCast: drag to move, right-click to lock"])
 		moverLabel:Show()
-		P("swing strip unlocked: drag it, right-click it or /swc lock to lock.")
+		P(L["swing strip unlocked: drag it, right-click it or /swc lock to lock."])
 	end
 	updatePreview()
 	refreshOptions()
@@ -751,7 +750,7 @@ end)
 mover:SetScript("OnMouseUp", function(_, button)
 	if button == "RightButton" and unlocked == "manual" then
 		lock()
-		P("swing strip locked.")
+		P(L["swing strip locked."])
 	end
 end)
 -- locked at start: the frame stays invisible and lets clicks through
@@ -778,7 +777,7 @@ local function checkCastBar()
 	-- a cast bar the game has not placed yet (no cast since login) is no reason for the hint
 	if not ok and not hinted and #strips > 0 and loginTime and GetTime() - loginTime > 5 and not castBarWaiting() then
 		hinted = true
-		P("the standard cast bar is hidden or replaced by another addon, so the swing strip uses its own position. /swc unlock or Edit Mode to move it.")
+		P(L["the standard cast bar is hidden or replaced by another addon, so the swing strip uses its own position. /swc unlock or Edit Mode to move it."])
 	end
 end
 
@@ -896,13 +895,13 @@ local function hookEditMode()
 			refreshOptions()
 		end,
 		choices = {
-			{ "Preset", PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
-				applyPreset, PRESET_TIP, "Custom" },
+			{ L["Preset"], PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
+				applyPreset, PRESET_TIP, L["Custom"] },
 		},
 		sliders = {
-			size("Strip width (own position)", "width", WIDTH_MIN, WIDTH_MAX, 5,
-				"Width of the strip at its own position. Under the cast bar it takes the cast bar's width."),
-			size("Strip height", "height", 2, 20, 1, "Height of the swing strip in pixels."),
+			size(L["Strip width (own position)"], "width", WIDTH_MIN, WIDTH_MAX, 5,
+				L["Width of the strip at its own position. Under the cast bar it takes the cast bar's width."]),
+			size(L["Strip height"], "height", 2, 20, 1, L["Height of the swing strip in pixels."]),
 		},
 	})
 end
@@ -1004,7 +1003,7 @@ local function safeUpdate(s, now)
 			x.visible = false
 			x.bar:Hide()
 		end
-		P("swing strip off after an error. /reload to retry. " .. tostring(changed))
+		P(format(L["swing strip off after an error. /reload to retry. %s"], tostring(changed)))
 		if syncDriver then syncDriver() end
 		return false
 	end
@@ -1234,7 +1233,7 @@ local function startTest()
 	testUntil = max(testUntil or 0, testEnd) -- never cuts short the open window's preview
 	layoutStrips()
 	syncDriver()
-	P("8 s preview of the swing strip; every other swing shows the queued colour.")
+	P(L["8 s preview of the swing strip; every other swing shows the queued colour."])
 end
 
 -- Changing a switch: store it and redraw what depends on it.
@@ -1294,13 +1293,13 @@ local function buildWindow()
 	elseif db.uiTab == "general" then
 		db.uiTab = "look"
 	end
-	for _, t in ipairs({ { "bars", "Bars", "bar" }, { "strip", "Strip look", "sliders" }, { "look", "Look", "palette" } }) do
+	for _, t in ipairs({ { "bars", L["Bars"], "bar" }, { "strip", L["Strip look"], "sliders" }, { "look", L["Look"], "palette" } }) do
 		w:Tab(t[1], t[2], t[3])
 	end
-	local stripPages = w:Tab("strip"):SubTabs({ { "size", "Size", "sliders" }, { "colours", "Colours", "droplet" } })
+	local stripPages = w:Tab("strip"):SubTabs({ { "size", L["Size"], "sliders" }, { "colours", L["Colours"], "droplet" } })
 	w:Tab("bars")
 	w:Tab("bars")
-	local L, R = 16, 262
+	local LX, R = 16, 262
 	local function check(sec, x, y, key, label, tip)
 		sec:Check(x, y, label, tip, function() return db[key] end, function(v) setToggle(key, v and true or false) end)
 	end
@@ -1312,51 +1311,51 @@ local function buildWindow()
 	-- always visible: position of the strip
 	local top = w:Banner(86)
 	local _, tiles = top:Tiles(0, 0, 476, 3, {
-		{ "move", "Move strip", function() if unlocked then lock() else unlock("manual") end end,
-			"Takes the strip off the cast bar so you can drag it anywhere. Click again or right-click the strip to lock. The game's Edit Mode moves it too." },
-		{ "target", "Default position", resetPosition, "Put the strip back under the cast bar." },
-		{ "reset", "Reset all", function() SlashCmdList.SWINGCAST("reset") end, "All settings except the style and the window look back to the defaults." },
+		{ "move", L["Move strip"], function() if unlocked then lock() else unlock("manual") end end,
+			L["Takes the strip off the cast bar so you can drag it anywhere. Click again or right-click the strip to lock. The game's Edit Mode moves it too."] },
+		{ "target", L["Default position"], resetPosition, L["Put the strip back under the cast bar."] },
+		{ "reset", L["Reset all"], function() SlashCmdList.SWINGCAST("reset") end, L["All settings except the style and the window look back to the defaults."] },
 	}, 54)
-	w:OnRefresh(function() tiles[1]:SetText(unlocked == "manual" and "Lock strip" or "Move strip") end)
-	top:Text(2, -64, "While this window is open the swing strip shows a preview. Open it with /swc menu.", 470)
+	w:OnRefresh(function() tiles[1]:SetText(unlocked == "manual" and L["Lock strip"] or L["Move strip"]) end)
+	top:Text(2, -64, L["While this window is open the swing strip shows a preview. Open it with /swc menu."], 470)
 
 	-- collapsible sections, all closed at first
-	local sec = w:Section("castbar", "Cast bar", 56, "bar")
-	check(sec, L, -8, "icon", "Spell icon", "Show the spell icon on the cast bar.")
-	check(sec, L, -32, "iconInside", "Icon inside the bar", "Icon at the left end inside the cast bar. Off: left of the bar; Edit Mode's box then includes the icon's room.")
-	check(sec, R, -8, "time", "Cast time", "Show the remaining cast time on the cast bar.")
-	check(sec, R, -32, "latency", "Latency zone", "Zone at the end of the cast bar: once the bar reaches it, the next spell can be pressed.")
+	local sec = w:Section("castbar", L["Cast bar"], 56, "bar")
+	check(sec, LX, -8, "icon", L["Spell icon"], L["Show the spell icon on the cast bar."])
+	check(sec, LX, -32, "iconInside", L["Icon inside the bar"], L["Icon at the left end inside the cast bar. Off: left of the bar; Edit Mode's box then includes the icon's room."])
+	check(sec, R, -8, "time", L["Cast time"], L["Show the remaining cast time on the cast bar."])
+	check(sec, R, -32, "latency", L["Latency zone"], L["Zone at the end of the cast bar: once the bar reaches it, the next spell can be pressed."])
 
-	sec = w:Section("swing", "Swing strip", 56, "sword")
-	check(sec, L, -8, "swing", "Swing strip", "Swing timer as a thin strip under the cast bar.")
-	check(sec, L, -32, "swingText", "Swing seconds", "Seconds to the next swing on the strip.")
-	check(sec, R, -32, "swingLatency", "Latency zone", "Zone at the end of the swing strip: the time the game still needs. Auto Shot and wands: the ranged strip's zone includes the shot's wind-up, so stop moving once the strip reaches it.")
-	check(sec, R, -8, "attach", "Attach to cast bar", "Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode).")
+	sec = w:Section("swing", L["Swing strip"], 56, "sword")
+	check(sec, LX, -8, "swing", L["Swing strip"], L["Swing timer as a thin strip under the cast bar."])
+	check(sec, LX, -32, "swingText", L["Swing seconds"], L["Seconds to the next swing on the strip."])
+	check(sec, R, -32, "swingLatency", L["Latency zone"], L["Zone at the end of the swing strip: the time the game still needs. Auto Shot and wands: the ranged strip's zone includes the shot's wind-up, so stop moving once the strip reaches it."])
+	check(sec, R, -8, "attach", L["Attach to cast bar"], L["Strip right under the cast bar. Off: its own position, set by dragging it (Move, or the game's Edit Mode)."])
 
 	-- Strip look > Size: the preset on top, the values it sets right under it
-	sec = stripPages.size:Section("size", "Size and font", 148, "sliders")
+	sec = stripPages.size:Section("size", L["Size and font"], 148, "sliders")
 	-- "Custom" shows while the settings match no preset (same list as the Edit Mode panel)
-	sec:Dropdown(L, -6, "Preset", 210, PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
-		applyPreset, PRESET_TIP, "Custom")
-	sec:Text(R, -10, "A preset sets width, height, font size, seconds and attach. Change any of them afterwards.", 200)
-	slider(sec, L, -60, "height", "Strip height", 2, 20, 1, layoutStrips, "Height of the swing strip in pixels.")
-	slider(sec, R, -60, "width", "Strip width (own position)", WIDTH_MIN, WIDTH_MAX, 5, layoutStrips,
-		"Width of the strip at its own position. Under the cast bar it takes the cast bar's width.")
-	slider(sec, L, -100, "fontSize", "Font size", 7, 20, 1, applyLook, "Size of the cast time. The swing seconds are 2 smaller.")
+	sec:Dropdown(LX, -6, L["Preset"], 210, PRESET_ITEMS, function() local p = currentPreset() return p and p.key end,
+		applyPreset, PRESET_TIP, L["Custom"])
+	sec:Text(R, -10, L["A preset sets width, height, font size, seconds and attach. Change any of them afterwards."], 200)
+	slider(sec, LX, -60, "height", L["Strip height"], 2, 20, 1, layoutStrips, L["Height of the swing strip in pixels."])
+	slider(sec, R, -60, "width", L["Strip width (own position)"], WIDTH_MIN, WIDTH_MAX, 5, layoutStrips,
+		L["Width of the strip at its own position. Under the cast bar it takes the cast bar's width."])
+	slider(sec, LX, -100, "fontSize", L["Font size"], 7, 20, 1, applyLook, L["Size of the cast time. The swing seconds are 2 smaller."])
 	local fontItems = {}
 	for _, f in ipairs(FONTS) do fontItems[#fontItems + 1] = { f.key, f.label } end
-	sec:Dropdown(R, -98, "Font", 210, fontItems, function() return db.font end,
-		function(v) db.font = v; applyLook() end, "Font of the cast time and the swing seconds.")
+	sec:Dropdown(R, -98, L["Font"], 210, fontItems, function() return db.font end,
+		function(v) db.font = v; applyLook() end, L["Font of the cast time and the swing seconds."])
 
 	-- each colour is a bar with its name inside, in dark or light text depending on the colour
 	local swatchRows = math.ceil(#COLOR_LABELS / 2) * 28
-	sec = stripPages.colours:Section("colours", "Colours", 8 + swatchRows + 32, "droplet")
+	sec = stripPages.colours:Section("colours", L["Colours"], 8 + swatchRows + 32, "droplet")
 	for i, c in ipairs(COLOR_LABELS) do
 		local key = c[1]
 		local sw
-		sw = sec:Button("", R - L - 24, function() pickColor(key, sw) end, c[3] .. " Click to choose.")
+		sw = sec:Button("", R - LX - 24, function() pickColor(key, sw) end, format(L["%s Click to choose."], c[3]))
 		sw:SetHeight(22)
-		sw:SetPoint("TOPLEFT", (i % 2 == 1) and L or R, -8 - floor((i - 1) / 2) * 28)
+		sw:SetPoint("TOPLEFT", (i % 2 == 1) and LX or R, -8 - floor((i - 1) / 2) * 28)
 		local fill = sw:CreateTexture(nil, "ARTWORK")
 		fill:SetPoint("TOPLEFT", 2, -2)
 		fill:SetPoint("BOTTOMRIGHT", -2, 2)
@@ -1369,22 +1368,22 @@ local function buildWindow()
 			if 0.299 * r + 0.587 * g + 0.114 * b > 0.55 then t:SetTextColor(0.08, 0.07, 0.06) else t:SetTextColor(1, 1, 1) end
 		end)
 	end
-	sec:Button("Default colours", 140, resetColors, "Set all colours back to the defaults.")
-		:SetPoint("TOPLEFT", L, -8 - swatchRows)
+	sec:Button(L["Default colours"], 140, resetColors, L["Set all colours back to the defaults."])
+		:SetPoint("TOPLEFT", LX, -8 - swatchRows)
 
 	w:Tab("look")
-	sec = w:Section("style", "Window", 56, "palette")
+	sec = w:Section("style", L["Window"], 56, "palette")
 	local function style() return db.style or "logo" end
-	sec:Dropdown(L, -6, "Style", 200, UI:StyleChoices(true), style, function(v)
+	sec:Dropdown(LX, -6, L["Style"], 200, UI:StyleChoices(true), style, function(v)
 		if v == style() then return end
 		db.style = v
 		UI:AskReload()
-	end, "Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface.")
-	sec:Text(R, -10, "A new style applies after reloading the interface (/reload).", 200)
+	end, L["Colours of SwingCast's window, cast bar and swing strip. Blizzard keeps the game's look for the bars. Applies after reloading the interface."])
+	sec:Text(R, -10, L["A new style applies after reloading the interface (/reload)."], 200)
 	sec:WindowLook(UI:Look(db), nil, true)
 	-- the minimap switch sits here in every Bencepo addon (menu audit, Dec 25)
-	sec = w:Section("general", "General", 32, "gear")
-	check(sec, L, -8, "showMinimap", "Minimap button", "Show the SwingCast button at the minimap.")
+	sec = w:Section("general", L["General"], 32, "gear")
+	check(sec, LX, -8, "showMinimap", L["Minimap button"], L["Show the SwingCast button at the minimap."])
 	w:Footer()
 
 	refreshWindow = function() win:Refresh() end
@@ -1405,12 +1404,12 @@ local function registerSettings()
 	if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnCategory) then return end
 	local category, layout = Settings.RegisterVerticalLayoutCategory(ADDON)
 	if layout and CreateSettingsButtonInitializer then
-		layout:AddInitializer(CreateSettingsButtonInitializer("SwingCast has its own window", "Open", function()
+		layout:AddInitializer(CreateSettingsButtonInitializer(L["SwingCast has its own window"], L["Open"], function()
 			-- the game's options stay open under it: HideUIPanel from addon code taints the game's
 			-- panels (as closing the auction house did, BencepoUI minor 14)
 			if not db then return end
 			ensureWindow():Show()
-		end, "Opens the SwingCast window. It can be dragged anywhere and stays open while you play.", true))
+		end, L["Opens the SwingCast window. It can be dragged anywhere and stays open while you play."], true))
 	end
 	Settings.RegisterAddOnCategory(category)
 end
@@ -1432,8 +1431,8 @@ local function registerMinimap()
 		OnClick = SwingCast_OnCompartmentClick,
 		OnTooltipShow = function(tt)
 			tt:AddLine(ADDON)
-			tt:AddLine("|cffffffffLeft-click:|r options", 0.8, 0.8, 0.8)
-			tt:AddLine("|cffffffffRight-click:|r swing strip preview", 0.8, 0.8, 0.8)
+			tt:AddLine(L["|cffffffffLeft-click:|r options"], 0.8, 0.8, 0.8)
+			tt:AddLine(L["|cffffffffRight-click:|r swing strip preview"], 0.8, 0.8, 0.8)
 		end,
 	})
 	db.minimap = db.minimap or {}
@@ -1444,14 +1443,14 @@ end
 ---------------------------------------------------------------- settings
 -- /swc <key> switches a setting on or off (in this order in /swc help)
 local TOGGLES = {
-	{ "icon", "spell icon" },
-	{ "iconInside", "spell icon inside the cast bar" },
-	{ "time", "cast time" },
-	{ "latency", "latency zone" },
-	{ "swing", "swing strip" },
-	{ "swingText", "swing seconds" },
-	{ "swingLatency", "latency zone on the swing strip" },
-	{ "attach", "swing strip attached to the cast bar" },
+	{ "icon", L["spell icon"] },
+	{ "iconInside", L["spell icon inside the cast bar"] },
+	{ "time", L["cast time"] },
+	{ "latency", L["latency zone"] },
+	{ "swing", L["swing strip"] },
+	{ "swingText", L["swing seconds"] },
+	{ "swingLatency", L["latency zone on the swing strip"] },
+	{ "attach", L["swing strip attached to the cast bar"] },
 }
 local KEY = {} -- lower-case command -> toggle, so /swc swingtext works too
 for _, t in ipairs(TOGGLES) do KEY[t[1]:lower()] = t end
@@ -1469,35 +1468,35 @@ SlashCmdList.SWINGCAST = function(msg)
 	if toggle then
 		local key = toggle[1]
 		setToggle(key, not db[key])
-		P(toggle[2] .. ": " .. (db[key] and "on" or "off"))
+		P(format("%s: %s", toggle[2], db[key] and L["on"] or L["off"]))
 	elseif cmd == nil or cmd == "" or cmd == "options" or cmd == "config" or cmd == "menu" or cmd == "settings" then
 		openOptions()
 	elseif cmd == "unlock" or cmd == "move" then
 		unlock("manual")
 	elseif cmd == "lock" then
-		P(lock() and "swing strip locked." or "swing strip is already locked.")
+		P(lock() and L["swing strip locked."] or L["swing strip is already locked."])
 	elseif cmd == "width" and num then
 		db.width = clampInt(num, WIDTH_MIN, WIDTH_MAX)
 		layoutStrips()
-		P("swing strip width: " .. db.width .. (db.attach and " (used once the strip has its own position)" or ""))
+		P(format(db.attach and L["swing strip width: %s (used once the strip has its own position)"] or L["swing strip width: %s"], db.width))
 	elseif cmd == "debug" and arg == "pos" then
 		debugPos()
 	elseif cmd == "position" and arg == "reset" then
 		resetPosition()
-		P("swing strip back under the cast bar.")
+		P(L["swing strip back under the cast bar."])
 	elseif cmd == "height" and num then
 		db.height = clampInt(num, 2, 20)
 		layoutStrips()
-		P("swing strip height: " .. db.height)
+		P(format(L["swing strip height: %s"], db.height))
 	elseif cmd == "preset" then
 		local p = arg and applyPreset(arg)
-		P(p and ("swing strip preset: " .. p.label) or "/swc preset compact|standard|large|detached")
+		P(p and format(L["swing strip preset: %s"], p.label) or "/swc preset compact|standard|large|detached")
 	elseif cmd == "test" then
 		startTest()
 	elseif cmd == "color" or cmd == "colour" then
 		if arg == "reset" then
 			resetColors()
-			P("colours reset.")
+			P(L["colours reset."])
 		elseif arg and DEFAULT_COLORS[arg] then
 			pickColor(arg)
 		else
@@ -1506,10 +1505,10 @@ SlashCmdList.SWINGCAST = function(msg)
 	elseif cmd == "font" and num then
 		db.fontSize = clampInt(num, 7, 20)
 		applyLook()
-		P("font size: " .. db.fontSize)
+		P(format(L["font size: %s"], db.fontSize))
 	elseif cmd == "minimap" then
 		setToggle("showMinimap", not db.showMinimap)
-		P("minimap button: " .. (db.showMinimap and "on" or "off"))
+		P(format(L["minimap button: %s"], db.showMinimap and L["on"] or L["off"]))
 	elseif cmd == "reset" then
 		lock()
 		for k, v in pairs(DEFAULTS) do db[k] = v end
@@ -1530,24 +1529,24 @@ SlashCmdList.SWINGCAST = function(msg)
 		layoutStrips()
 		applyMinimap()
 		syncDriver()
-		P("settings reset.")
+		P(L["settings reset."])
 	else
-		P("/swc opens the window. /swc <setting> switches it on or off:")
+		P(L["/swc opens the window. /swc <setting> switches it on or off:"])
 		for _, t in ipairs(TOGGLES) do
-			print(format("  %s - %s (%s)", t[1], t[2], db[t[1]] and "on" or "off"))
+			print(format("  %s - %s (%s)", t[1], t[2], db[t[1]] and L["on"] or L["off"]))
 		end
-		print("  height <2-20> - swing strip height (" .. db.height .. ")")
-		print("  preset compact|standard|large|detached - ready-made swing strip look")
-		print("  unlock - drag the swing strip anywhere, lock - fix it again")
-		print("  width <" .. WIDTH_MIN .. "-" .. WIDTH_MAX .. "> - swing strip width at its own position (" .. db.width .. ")")
-		print("  position reset - swing strip back under the cast bar")
-		print("  debug pos - the saved position and where the strip is anchored")
-		print("  test - 8 s preview of the swing strip")
-		print("  color swing|queued|cleave|latency - pick a colour, color reset - default colours")
-		print("  font <7-20> - font size")
-		print("  options - SwingCast window (same as /swc)")
-		print("  minimap - minimap button on or off")
-		print("  reset - default settings")
+		print(format(L["  height <2-20> - swing strip height (%s)"], db.height))
+		print(L["  preset compact|standard|large|detached - ready-made swing strip look"])
+		print(L["  unlock - drag the swing strip anywhere, lock - fix it again"])
+		print(format(L["  width <%s-%s> - swing strip width at its own position (%s)"], WIDTH_MIN, WIDTH_MAX, db.width))
+		print(L["  position reset - swing strip back under the cast bar"])
+		print(L["  debug pos - the saved position and where the strip is anchored"])
+		print(L["  test - 8 s preview of the swing strip"])
+		print(L["  color swing|queued|cleave|latency - pick a colour, color reset - default colours"])
+		print(L["  font <7-20> - font size"])
+		print(L["  options - SwingCast window (same as /swc)"])
+		print(L["  minimap - minimap button on or off"])
+		print(L["  reset - default settings"])
 	end
 	refreshOptions()
 end

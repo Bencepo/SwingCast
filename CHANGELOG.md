@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 - German translation: on a German client the addon speaks German.
 - Reset all: the latency zone shows in the strip preview again right away.

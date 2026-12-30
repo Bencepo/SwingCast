@@ -135,6 +135,8 @@ end
 -- The cast bar and the swing strips in the look of the Bencepo menus: flat bar, dark well, thin line,
 -- a soft light on top. Appearance "Blizzard (game look)" keeps the game's own art.
 local Look = { accent = { 1.00, 0.55, 0.10, 1 }, hidden = setmetatable({}, { __mode = "k" }) }
+-- BencepoUI theme: logo family colours with SwingCast's orange, the player's style on top
+local function theme(UI) return UI:Theme(Look.accent, db.style, UI:Look(db)) end
 
 function Look.on()
 	local UI = LibStub and LibStub("BencepoUI-1.0", true)
@@ -500,10 +502,11 @@ local Pos = ns.Pos
 -- screen and the cast bar may not have their final place, so nothing is saved from them.
 local layoutReady = false
 
--- The strip's own position as { point, point, x, y } on UIParent (Position.lua), from where
--- the frame is now; used after every drag.
-local function savePos(f)
-	local p = Pos.From(f:GetLeft(), f:GetRight(), f:GetBottom(), f:GetTop(), UIParent:GetWidth(), UIParent:GetHeight())
+-- The strip's own position as { point, point, x, y } on UIParent (Position.lua), from a rect
+-- (left, right, bottom, top) or, with only a frame given, from where that frame is now.
+local function savePos(l, r, b, t)
+	if type(l) == "table" then l, r, b, t = l:GetLeft(), l:GetRight(), l:GetBottom(), l:GetTop() end
+	local p = Pos.From(l, r, b, t, UIParent:GetWidth(), UIParent:GetHeight())
 	if p then db.pos = p end
 	return p
 end
@@ -567,31 +570,24 @@ end
 local onCastBarNow = false -- the last layout put the strip on the cast bar
 local onCastPos = false -- the last layout put it on its last spot under the cast bar (db.castPos)
 
--- Remembers where the strip sits under the cast bar (screen units, like db.pos), for the next
--- login: left, top and width of the top strip.
--- Saved as { point, point, x, y, width } (Position.lua), only once the layout is ready: a cast bar
--- read earlier may still be at a spot the game moves it away from.
+-- Remembers where the strip sits under the cast bar, for the next login: { point, point, x, y,
+-- width } (Position.lua), only once the layout is ready: a cast bar read earlier may still be at
+-- a spot the game moves it away from.
 local function saveCastPos(gap)
 	if not layoutReady then return end
 	local left, bottom, width = castBar:GetLeft(), castBar:GetBottom(), castBar:GetWidth()
 	if not (left and bottom and width) then return end
 	local k = castBar:GetEffectiveScale() / UIParent:GetEffectiveScale()
-	local l, t, w = left * k, bottom * k + gap, width * k
-	local p = Pos.From(l, l + w, t - db.height, t, UIParent:GetWidth(), UIParent:GetHeight())
-	if not p then return end
-	-- the strip's top left from that point: the cast bar's own point would shift the strip by
-	-- its height; Pos.From measured the centre, so go back to the top left edge
-	local W, H = UIParent:GetWidth(), UIParent:GetHeight()
-	local px = p[1]:find("LEFT") and 0 or p[1]:find("RIGHT") and W or W / 2
-	local py = p[1]:find("TOP") and H or p[1]:find("BOTTOM") and 0 or H / 2
-	db.castPos = { p[1], p[1], floor((l - px) * 10 + 0.5) / 10, floor((t - py) * 10 + 0.5) / 10, floor(w * 10 + 0.5) / 10 }
+	local cp = Pos.CastFrom(left * k, bottom * k + gap, width * k, db.height, UIParent:GetWidth(), UIParent:GetHeight())
+	if cp then db.castPos = cp end
 end
 
 local function layoutStrips()
 	if #strips == 0 then return end
 	local onCastBar = db.attach and castBarUsable()
-	local cpPos, cpWidth = Pos.Cast(db.castPos)
-	local useCastPos = db.attach and not onCastBar and castBarWaiting() and cpPos ~= nil
+	local cpPos, cpWidth
+	if db.attach and not onCastBar and castBarWaiting() then cpPos, cpWidth = Pos.Cast(db.castPos) end
+	local useCastPos = cpPos ~= nil
 	onCastBarNow, onCastPos = onCastBar, useCastPos
 	local showAll = testUntil ~= nil or unlocked ~= nil
 	local activeCount = 0
@@ -602,14 +598,15 @@ local function layoutStrips()
 	end
 	local stackAll = showAll or activeCount == 0
 	local count = stackAll and #strips or activeCount
+	local stackH = count * db.height + (count - 1) * 2
 
 	if useCastPos then
-		mover:SetSize(clampInt(cpWidth + 0.5, WIDTH_MIN, WIDTH_MAX), count * db.height + (count - 1) * 2)
+		mover:SetSize(clampInt(cpWidth + 0.5, WIDTH_MIN, WIDTH_MAX), stackH)
 		mover:ClearAllPoints()
 		-- the strip's top left at the saved spot (the old form is TOPLEFT from BOTTOMLEFT already)
 		mover:SetPoint("TOPLEFT", UIParent, cpPos[2], cpPos[3], cpPos[4])
 	elseif not onCastBar then
-		mover:SetSize(db.width, count * db.height + (count - 1) * 2)
+		mover:SetSize(db.width, stackH)
 		placeMover()
 	end
 	local anchor, first = onCastBar and castBar or mover, true
@@ -692,8 +689,7 @@ local function detach()
 		local l, t = b:GetLeft(), b:GetTop()
 		local h = mover:GetHeight()
 		if not h or h < db.height then h = db.height end
-		local p = Pos.From(l, l + db.width, t - h, t, UIParent:GetWidth(), UIParent:GetHeight())
-		if p then db.pos = p end
+		savePos(l, l + db.width, t - h, t)
 	end
 	db.attach = false
 	layoutStrips()
@@ -797,13 +793,14 @@ end
 -- follows its anchor anyway; this lays it out again (one frame later, once per frame) so the
 -- spot under the cast bar is saved anew and a strip waiting at the old spot moves onto it.
 local castMoveQueued = false
+local function castMovedLayout()
+	castMoveQueued = false
+	if db and db.attach then layoutStrips() end
+end
 local function onCastBarMoved()
 	if castMoveQueued then return end
 	castMoveQueued = true
-	C_Timer.After(0, function()
-		castMoveQueued = false
-		if db and db.attach then layoutStrips() end
-	end)
+	C_Timer.After(0, castMovedLayout)
 end
 
 -- /swc debug pos: what is saved and where the strip is anchored now.
@@ -883,7 +880,7 @@ local function hookEditMode()
 	end
 	editHandle = UI:EditMode(mover, {
 		addon = ADDON,
-		theme = UI:ApplyStyle({ accent = Look.accent }, db.style, UI:Look(db)),
+		theme = theme(UI),
 		onEnter = function()
 			onEditModeEnter()
 			return #strips > 0 -- no swing timer found: nothing to place
@@ -941,6 +938,14 @@ local function zoneFor(s)
 	local secs = latencySeconds()
 	if s.isRanged then secs = secs + shotWindup(s.swingSpeed or speedFor(3)) end
 	return secs
+end
+
+-- Latency zones read again (setting switched, reset): the open window's preview reads them once.
+local function refreshZones()
+	for _, s in ipairs(strips) do
+		s.zoneSecs = zoneFor(s)
+		s.previewInit = false
+	end
 end
 
 -- The zone at the strip's right end: only resized when its width in pixels changes.
@@ -1255,10 +1260,7 @@ local function setToggle(key, value)
 	elseif key == "latency" then
 		if castBar then castRefresh() end
 	elseif key == "swingLatency" then
-		for _, s in ipairs(strips) do
-			s.zoneSecs = zoneFor(s)
-			s.previewInit = false
-		end
+		refreshZones()
 	elseif key == "showMinimap" then
 		applyMinimap()
 	end
@@ -1269,19 +1271,20 @@ end
 -- addons): it can be dragged anywhere and stays open while you play, so every change
 -- shows live on the cast bar and the strip.
 local BUG_URL = "https://github.com/Bencepo/SwingCast/issues/new/choose"
+local SITE_URL = "https://bencepo.github.io/swingcast/"
 
 local function buildWindow()
 	local UI = LibStub("BencepoUI-1.0")
 	local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version")
 	-- colours of the logo family with SwingCast's orange; the player's style (Appearance) on top
-	local THEME = UI:ApplyStyle({ accent = Look.accent }, db.style, UI:Look(db))
+	local THEME = theme(UI)
 	win = UI:CreateWindow({ solid = true,
 		name = "SwingCastOptionsFrame", title = ADDON, addon = ADDON,
 		subtitle = (version and not version:find("@")) and version or nil,
 		width = 500, height = 400, theme = THEME, accent = Look.accent, db = db, posKey = "optPos", bugUrl = BUG_URL,
 		onShow = function() optionsShown = true; updatePreview() end,
 		onHide = function() optionsShown = false; updatePreview() end,
-		tabs = true, site = "https://bencepo.github.io/swingcast/",
+		tabs = true, site = SITE_URL,
 	})
 	local w = win
 	-- tabs (BencepoUI 33), in this order; the sections below pick theirs with w:Tab(key)
@@ -1298,7 +1301,6 @@ local function buildWindow()
 		w:Tab(t[1], t[2], t[3])
 	end
 	local stripPages = w:Tab("strip"):SubTabs({ { "size", "Size", "sliders" }, { "colours", "Colours", "droplet" } })
-	w:Tab("bars")
 	w:Tab("bars")
 	local L, R = 16, 262
 	local function check(sec, x, y, key, label, tip)
@@ -1520,11 +1522,7 @@ SlashCmdList.SWINGCAST = function(msg)
 			win:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
 		end
 		db.colors = CopyTable(DEFAULT_COLORS)
-		-- the latency zones as after setToggle: the open window's preview reads them once
-		for _, s in ipairs(strips) do
-			s.zoneSecs = zoneFor(s)
-			s.previewInit = false
-		end
+		refreshZones()
 		applyLook()
 		applyIcon()
 		layoutStrips()
@@ -1575,19 +1573,13 @@ loader:SetScript("OnEvent", function(self, event, name)
 		registerMinimap()
 		-- Report a bug, What's new and settings strings (BencepoUI 33): every option, no position
 		local UI = LibStub("BencepoUI-1.0")
-		local share = { "look", "colors" }
-		for k in pairs(DEFAULTS) do share[#share + 1] = k end
-		UI:Register(ADDON, { sv = db, bugUrl = BUG_URL, site = "https://bencepo.github.io/swingcast/", whatsNew = ns.WhatsNew,
-			theme = function() return win and win.T or UI:ApplyStyle({ accent = Look.accent }, db.style, UI:Look(db)) end,
+		local shareKeys = { "look", "colors" }
+		for k in pairs(DEFAULTS) do shareKeys[#shareKeys + 1] = k end
+		table.sort(shareKeys)
+		UI:Register(ADDON, { sv = db, bugUrl = BUG_URL, site = SITE_URL, whatsNew = ns.WhatsNew,
+			theme = function() return win and win.T or theme(UI) end,
 			share = { version = 1, db = function() return db end, defaults = DEFAULTS,
-				keys = function()
-					local list = {}
-					for _, k in ipairs(share) do
-						if not k:lower():find("pos") and not k:lower():find("point") then list[#list + 1] = k end
-					end
-					table.sort(list)
-					return list
-				end } })
+				keys = shareKeys } })
 	elseif event == "PLAYER_LOGIN" then
 		self:UnregisterEvent("PLAYER_LOGIN")
 		loginTime = GetTime()

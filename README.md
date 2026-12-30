@@ -18,9 +18,13 @@
 - `/swc` or the minimap button opens the window; right-click the button for a preview.
 - Move the strip in Edit Mode or with "Move strip" in the window.
 
+## Game versions
+
+WoW Forever, Mists of Pandaria Classic, Burning Crusade Classic Anniversary and Classic Era.
+
 ## Good to know
 
-- SwingCast times each swing from the game's own swing event (main hand, off hand, ranged), so Cat Form, Bear Form, haste buffs and slows are counted in. A speed change mid-swing rescales the rest of the swing.
+- On Forever SwingCast times each swing from the game's own swing event (main hand, off hand, ranged), on the other versions from your hits in the combat log, so Cat Form, Bear Form, haste buffs and slows are counted in. A speed change mid-swing rescales the rest of the swing.
 - If the strip ever fails, it switches itself off and the built-in bar comes back.
 
 ## Feedback and bug reports

@@ -9,7 +9,8 @@
 --     (Auto Shot and wands: plus the shot's wind-up on the ranged strip)
 -- The swing strip runs on the game's PLAYER_SWING event: Forever reports each of your
 -- swings (main hand, off hand, ranged) with its duration and without secrecy, so the
--- strip needs neither the combat log nor the built-in swing timer. It is tinted while an
+-- strip needs neither the combat log nor the built-in swing timer. Game versions without that
+-- event (Mists, TBC Anniversary, Classic Era) use the combat log (SwingLog.lua). It is tinted while an
 -- on-next-swing ability (Maul, Heroic Strike, Cleave, Raptor Strike) is queued.
 -- The game's own "Swing Timer" option is not needed (players switch it off to avoid two timers).
 --
@@ -106,6 +107,7 @@ local QUEUE = {
 }
 
 local IsCurrentSpell = (C_Spell and C_Spell.IsCurrentSpell) or IsCurrentSpell
+local logRules -- SwingLog.Rules where the swings come from the combat log; nil on Forever
 local issecret = issecretvalue or function() return false end
 local _, playerClass = UnitClass("player")
 local queueList = QUEUE[playerClass]
@@ -436,6 +438,7 @@ end
 -- The wind-up of the next ranged shot in seconds (0: none): SHOT_WINDUP scaled by ranged haste,
 -- the ratio of the current speed (UnitRangedDamage, hasted) to the weapon's base speed.
 local function shotWindup(speed)
+	if logRules and not logRules.windup then return 0 end
 	local windup, base = rangedWeapon()
 	if not windup then return 0 end
 	if issecret(speed) or type(speed) ~= "number" or speed <= 0 or not base then return SHOT_WINDUP end
@@ -449,6 +452,9 @@ local function queuedColor()
 	if not queueList then return "swing" end
 	for i = 1, #queueList do
 		local ids = queueList[i].ids
+		-- by name: the highest rank you know, also one this list does not have (combat log versions)
+		local name = queueList[i].name
+		if name and IsCurrentSpell(name) then return queueList[i].color end
 		for j = 1, #ids do
 			if IsCurrentSpell(ids[j]) then return queueList[i].color end
 		end
@@ -1110,12 +1116,9 @@ applyLook = function()
 	applyBarColors()
 end
 
--- PLAYER_SWING: (duration, swing type). The duration falls back to the weapon speed.
-local HAND_INDEX = {}
-local function onSwing(dur, kind)
-	if issecret(kind) or issecret(dur) then return end
-	local i = HAND_INDEX[kind]
-	local s = i and strips[i]
+-- A swing of hand i starts now (1 main, 2 off, 3 ranged). dur nil: the weapon speed.
+local function startSwing(i, dur)
+	local s = strips[i]
 	if not s then return end
 	local speed = speedFor(i)
 	if type(dur) ~= "number" or dur <= 0 then dur = speed end
@@ -1124,6 +1127,64 @@ local function onSwing(dur, kind)
 	s.swingStart, s.swingDur, s.swingEnd, s.swingSpeed = now, dur, now + dur, speed
 	s.zoneSecs = zoneFor(s)
 	syncDriver()
+end
+
+-- PLAYER_SWING: (duration, swing type).
+local HAND_INDEX = {}
+local function onSwing(dur, kind)
+	if issecret(kind) or issecret(dur) then return end
+	local i = HAND_INDEX[kind]
+	if i then startSwing(i, dur) end
+end
+
+-- Game versions without PLAYER_SWING: melee swings from the combat log, Auto Shot and wand shots
+-- from their own casts (SwingLog.lua).
+local AUTO_ATTACK, RANGED_SHOT = 6603, { [75] = true, [5019] = true } -- Auto Shot, Shoot (wand)
+local function setupSwingLog(read)
+	local rules = ns.SwingLog.Rules((select(4, GetBuildInfo())))
+	logRules = rules
+	local getName = C_Spell and C_Spell.GetSpellName
+	local nextNames = {}
+	if rules.nextSwing and queueList and getName then
+		for _, q in ipairs(queueList) do
+			q.name = getName(q.ids[1])
+			if q.name then nextNames[q.name] = true end
+		end
+	end
+	local onEntry = ns.SwingLog.New({
+		guid = UnitGUID("player"), issecret = issecret,
+		isNext = function(name) return nextNames[name] end,
+		start = startSwing,
+		parry = function()
+			local s, now = strips[1], GetTime()
+			if not (s and s.swingEnd and now < s.swingEnd and s.swingDur) then return end
+			local left = ns.SwingLog.Parry(s.swingEnd - now, s.swingSpeed or s.swingDur)
+			s.swingEnd = now + left
+			s.swingDur = (now - s.swingStart) + left
+		end,
+	})
+	local casting -- the cast with a cast time that runs now
+	local f = CreateFrame("Frame")
+	f:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+	f:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+	if rules.castResets then f:RegisterUnitEvent("UNIT_SPELLCAST_START", "player") end
+	f:SetScript("OnEvent", function(_, event, _, castGUID, spellID)
+		if event == "COMBAT_LOG_EVENT_UNFILTERED" then
+			onEntry(read())
+		elseif issecret(castGUID) or issecret(spellID) then
+			return
+		elseif event == "UNIT_SPELLCAST_START" then
+			casting = castGUID
+		elseif RANGED_SHOT[spellID] then
+			startSwing(3)
+		elseif casting and castGUID == casting then
+			casting = nil
+			if IsCurrentSpell(AUTO_ATTACK) then
+				startSwing(1)
+				startSwing(2)
+			end
+		end
+	end)
 end
 
 -- Speed changed mid-swing (shapeshift, haste buff on or off, slow): the rest of the
@@ -1158,7 +1219,8 @@ local function setupSwing()
 		HAND_INDEX[0], HAND_INDEX[1], HAND_INDEX[2] = 1, 2, 3
 	end
 	local swingEvents = CreateFrame("Frame")
-	swingEvents:RegisterEvent("PLAYER_SWING")
+	local read = not e and ns.SwingLog.Reader()
+	if read then setupSwingLog(read) else swingEvents:RegisterEvent("PLAYER_SWING") end
 	swingEvents:RegisterUnitEvent("UNIT_ATTACK_SPEED", "player")
 	swingEvents:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
 	swingEvents:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")

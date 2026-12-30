@@ -3,5 +3,6 @@
 local _, ns = ...
 ns.WhatsNew = {
 	{ 1, "German translation: on a German client the addon speaks German." },
+	{ 1, "New: SwingCast also runs on Mists of Pandaria Classic, Burning Crusade Classic Anniversary and Classic Era. The swing strip reads your hits from the combat log there: main hand, off hand, Auto Shot and wands, with parries, extra attacks and next-swing abilities taken into account. Nothing changes on Forever." },
 }
-ns.WhatsNewSum = "25d5173c"
+ns.WhatsNewSum = "95b48693"

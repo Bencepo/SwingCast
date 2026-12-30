@@ -9,6 +9,8 @@ ns = ns or {}
 
 local Pos = {}
 
+local function round(v) return math.floor(v * 10 + 0.5) / 10 end
+
 -- rect of the strip (left, right, bottom, top) and the size of UIParent -> { point, point, x, y }
 function Pos.From(l, r, b, t, w, h)
 	if not (l and r and b and t and w and h) or w <= 0 or h <= 0 then return nil end
@@ -30,8 +32,18 @@ function Pos.From(l, r, b, t, w, h)
 	end
 	local p = vp .. hp
 	if p == "" then p = "CENTER" end
-	local function round(v) return math.floor(v * 10 + 0.5) / 10 end
 	return { p, p, round(x), round(y) }
+end
+
+-- The spot under the cast bar from the strip's top left (l, t), width w and height h:
+-- { point, point, x, y, width }, x and y from that point to the strip's top left (the cast
+-- bar's own point would shift the strip by its height; Pos.From measures the centre).
+function Pos.CastFrom(l, t, w, h, W, H)
+	local p = Pos.From(l, l + w, t - h, t, W, H)
+	if not p then return nil end
+	local px = p[1]:find("LEFT") and 0 or p[1]:find("RIGHT") and W or W / 2
+	local py = p[1]:find("TOP") and H or p[1]:find("BOTTOM") and 0 or H / 2
+	return { p[1], p[1], round(l - px), round(t - py), round(w) }
 end
 
 local POINTS = { TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,

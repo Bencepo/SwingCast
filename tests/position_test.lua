@@ -54,6 +54,15 @@ eq(Pos.Cast({ "BOTTOM", "BOTTOM", -110, 200 }), nil, "castPos without width")
 eq(Pos.Cast({ 1, 2 }), nil, "old castPos cut short")
 eq(Pos.Cast("x"), nil, "not a table")
 
+-- castPos from the strip's top left: x and y from the chosen point to that corner
+cp = Pos.CastFrom(850, 360, 220, 6, W, H)
+eq(cp[1], "BOTTOM", "castFrom point"); eq(cp[2], "BOTTOM", "castFrom rel")
+eq(cp[3], 850 - W / 2, "castFrom x from the bottom middle"); eq(cp[4], 360, "castFrom y"); eq(cp[5], 220, "castFrom width")
+cp = Pos.CastFrom(10.04, 1070, 220.06, 6, W, H)
+eq(cp[1], "TOPLEFT", "castFrom top left"); eq(cp[3], 10, "castFrom rounded x"); eq(cp[4], -10, "castFrom y from the top")
+eq(cp[5], 220.1, "castFrom rounded width")
+eq(Pos.CastFrom(0, 0, 220, 6, 0, H), nil, "castFrom without a screen")
+
 eq(Pos.Text({ "CENTER", "CENTER", 0, -180 }), "CENTER on UIParent CENTER 0.0, -180.0", "debug text")
 eq(Pos.Text(nil), "none", "debug text none")
 

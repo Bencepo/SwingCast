@@ -1429,7 +1429,9 @@ local function buildWindow()
 		w:OnRefresh(function()
 			local r, g, b = color(key)
 			fill:SetColorTexture(r, g, b)
-			if 0.299 * r + 0.587 * g + 0.114 * b > 0.55 then t:SetTextColor(0.08, 0.07, 0.06) else t:SetTextColor(1, 1, 1) end
+			local dark = 0.299 * r + 0.587 * g + 0.114 * b > 0.55
+			if dark then t:SetTextColor(0.08, 0.07, 0.06) else t:SetTextColor(1, 1, 1) end
+			t:SetShadowOffset(dark and 0 or 1, dark and 0 or -1) -- the game's shadow blurs dark text
 		end)
 	end
 	sec:Button(L["Default colours"], 140, resetColors, L["Set all colours back to the defaults."])

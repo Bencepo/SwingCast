@@ -24,6 +24,7 @@ WoW Forever, Mists of Pandaria Classic, Burning Crusade Classic Anniversary and 
 
 ## Good to know
 
+- English and German (Deutsch), following your game client's language.
 - On Forever SwingCast times each swing from the game's own swing event (main hand, off hand, ranged), on the other versions from your hits in the combat log, so Cat Form, Bear Form, haste buffs and slows are counted in. A speed change mid-swing rescales the rest of the swing.
 - If the strip ever fails, it switches itself off and the built-in bar comes back.
 

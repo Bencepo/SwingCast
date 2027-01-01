@@ -2,7 +2,9 @@
 -- The "What's new" window of BencepoUI shows these lines once after an update.
 local _, ns = ...
 ns.WhatsNew = {
-	{ 1, "Reset all: the latency zone shows in the strip preview again right away." },
-	{ 1, "Settings window: Cancel in the colour picker no longer saves a colour, and imported looks keep working without a reload; the version shows only once." },
+	{ 1, "German translation: on a German client the addon speaks German." },
+	{ 1, "New: SwingCast also runs on Mists of Pandaria Classic, Burning Crusade Classic Anniversary and Classic Era. The swing strip reads your hits from the combat log there: main hand, off hand, Auto Shot and wands, with parries, extra attacks and next-swing abilities taken into account. Nothing changes on Forever." },
+	{ 1, "Settings: the small page switch is easier to read, with larger and brighter text." },
+	{ 1, "Settings: the names on light colour bars are no longer blurred." },
 }
-ns.WhatsNewSum = "9a0051fa"
+ns.WhatsNewSum = "4d4dbbb6"

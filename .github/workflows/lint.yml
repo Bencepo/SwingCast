@@ -48,7 +48,7 @@ jobs:
         timeout-minutes: 5
         run: sudo apt-get install -y -q lua5.1
       - name: Run tests/position_test.lua
-        run: lua5.1 tests/position_test.lua
+        run: lua5.1 tests/position_test.lua && lua5.1 tests/swinglog_test.lua
 
   # The audit WoW addon sites run: LuaLS with Ketho's WoW API annotations (vscode-wow-api).
   # Settings and the Classic-only globals the annotations do not know come from .luarc.json.

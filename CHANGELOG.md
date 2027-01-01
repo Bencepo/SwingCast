@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+- German translation: on a German client the addon speaks German.
+- New: SwingCast also runs on Mists of Pandaria Classic, Burning Crusade Classic Anniversary and Classic Era. The swing strip reads your hits from the combat log there: main hand, off hand, Auto Shot and wands, with parries, extra attacks and next-swing abilities taken into account. Nothing changes on Forever.
+- Settings: the small page switch is easier to read, with larger and brighter text.
+- Settings: the names on light colour bars are no longer blurred.
+
 ## 2.0.1
 
 - Reset all: the latency zone shows in the strip preview again right away.
